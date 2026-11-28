@@ -1143,3 +1143,27 @@ tasks:
     reports: [".agents/reports/T-208-review.md"]
     open_risks: ["content sign-offs only; implementation gates G0/G6/VR remain open until batches land"]
     commit: "a97ca2f, 7db3bb7, a95aeaf"
+
+  - id: T-300
+    objective: "Scope execution-log update and delete mutations to the authenticated owner/workspace and add cross-user negative tests without changing frozen response shapes."
+    scope: ["apps/api/src/controllers/execution.logs.controller.ts", "packages/db/src/repository/execution.logs.repository.ts", "apps/api/tests/execution-log-scoping.test.ts"]
+    owner: bugfixer
+    reviewer: reviewer
+    signoff: [security]
+    dependencies: []
+    acceptance:
+      - "update and delete paths reject cross-user/cross-workspace access with 404 and no row mutation"
+      - "owner/workspace success shapes remain unchanged (D-01)"
+      - "new negative tests fail on baseline and pass after fix"
+      - "pnpm exec vitest run apps/api/tests/execution-log-scoping.test.ts exit 0"
+      - "pnpm test exit 0"
+      - "pnpm check-types exit 0"
+      - "pnpm lint exit 0"
+      - "security sign-off recorded"
+    verification: ["pnpm exec vitest run apps/api/tests/execution-log-scoping.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check", "security reviewer sign-off recorded"]
+    status: done
+    lease: null
+    evidence: ["baseline 7 tests / 5 failed before fix; after fix 7/7 passed", "pnpm test exit 0 (32 files / 172 tests)", "pnpm check-types exit 0 (21/21 tasks)", "pnpm lint exit 0 (0 errors / 217 pre-existing warnings)", "git diff --check exit 0", "reviewer APPROVE", "security SIGN-OFF", "cross-user PATCH/DELETE return 404 with no row change; owner shapes unchanged"]
+    reports: []
+    open_risks: ["optional unscoped repository update remains only in dead executionLogger.ts (T-130 deletion scheduled)", "DELETE of an execution with zero owned logs now returns 404 instead of 200; accepted security edge-case adjustment"]
+    commit: 061a585
