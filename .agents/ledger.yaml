@@ -1018,7 +1018,7 @@ tasks:
     evidence: ["HEAD a4e7470; 684 tracked files; runtime forbidden imports zero; web→db 25 matches"]
     reports: [".agents/reports/T-200-architecture-map.md"]
     open_risks: ["out-of-repo legacy context consumers unverified"]
-    commit: null
+    commit: a95aeaf
   - id: T-201
     objective: "Inventory frontend defects, state/rerender issues, sidebar, routes, and design violations."
     scope: ["apps/web/**"]
@@ -1033,7 +1033,7 @@ tasks:
     evidence: ["missing auth routes", "no-op integrations/vault", "duplicate ReactFlowProvider", "undebounced Dexie writes", "raw hex in 30 files"]
     reports: [".agents/reports/T-201-frontend-defects.md"]
     open_risks: ["no browser verification performed"]
-    commit: null
+    commit: a95aeaf
   - id: T-202
     objective: "Establish safe baseline and inventory backend, DB, deployment, build, and test gaps."
     scope: ["repository/**"]
@@ -1048,7 +1048,7 @@ tasks:
     evidence: ["no declared baseline check failed", "no Dockerfile/Compose/deploy job", "migration 0001 drops unique constraint", "start scripts broken"]
     reports: [".agents/reports/T-202-backend-baseline.md"]
     open_risks: ["build/install/DB/deploy commands not run under read-only mode"]
-    commit: null
+    commit: a95aeaf
   - id: T-203
     objective: "Audit UI/UX against DESIGN_RULES.md including sidebar, accessibility, layout, copy, and motion."
     scope: ["apps/web/**"]
@@ -1063,7 +1063,7 @@ tasks:
     evidence: ["27 raw-hex files", "1420 standard color utilities", "227 sub-12px text", "122 fast motion", "0 reduced-motion", "sign-off withheld"]
     reports: [".agents/reports/T-203-uiux-audit.md"]
     open_risks: ["P0 items must be cleared before UI sign-off"]
-    commit: null
+    commit: a95aeaf
   - id: T-204
     objective: "Audit infrastructure/deployment/CI and propose needs-driven foundation plan."
     scope: ["infra/**", ".github/**", "scripts/**", "manifests"]
@@ -1078,7 +1078,7 @@ tasks:
     evidence: ["no container/Compose/.env.example/release/backup files", "CI main-only with floating actions"]
     reports: [".agents/reports/T-204-foundation-audit.md"]
     open_risks: ["registry/cloud target still unapproved"]
-    commit: null
+    commit: a95aeaf
   - id: T-205
     objective: "Audit security and give explicit sign-off status."
     scope: ["repository/**"]
@@ -1093,7 +1093,7 @@ tasks:
     evidence: ["IDOR on execution-log update", "public execution unauthenticated", "plaintext secret reveal", "CORS wildcard"]
     reports: [".agents/reports/T-205-security-audit.md"]
     open_risks: ["security sign-off BLOCKED-WITH-REASONS; D-11 controls required"]
-    commit: null
+    commit: a95aeaf
   - id: T-206
     objective: "Audit performance/resource risks and define measurement baselines."
     scope: ["repository/**"]
@@ -1108,7 +1108,7 @@ tasks:
     evidence: ["1ms timeout empirically confirmed", "7.3 console calls/node", "0.79-0.97ms per 25KB debug call", "~7x noise band"]
     reports: [".agents/reports/T-206-performance-audit.md"]
     open_risks: ["bundle/DB/browser/load baselines not captured"]
-    commit: null
+    commit: a95aeaf
   - id: T-207
     objective: "Audit architecture, boundaries, incomplete features, and remediation sequencing."
     scope: ["repository/**"]
@@ -1123,7 +1123,7 @@ tasks:
     evidence: ["mutable runtime state", "duplicate failure emits", "any-typed graph contracts", "global executor registry", "fire-and-forget execution"]
     reports: [".agents/reports/T-207-architecture-review.md"]
     open_risks: ["architecture sign-off withheld; ADRs required"]
-    commit: null
+    commit: a95aeaf
   - id: T-208
     objective: "Create exhaustive root TODO.md consolidating every verified finding, correction, new feature, copy/layout improvement, and rerender/resource criterion."
     scope: ["TODO.md"]
@@ -1142,4 +1142,4 @@ tasks:
     evidence: ["TODO.md created at 708 lines and committed a97ca2f", "final additive architecture corrections at 710 lines committed 7db3bb7", "reviewer APPROVE in T-208-REVIEW, REVIEW-2 and REVIEW-3", "ui-ux-designer SIGN-OFF, security SIGN-OFF, architect SIGN-OFF after additive corrections", "git diff --check exit 0", "zero stale T-106:72 / T-200:18 references", "all T-200..T-207 reports mapped in coverage matrix"]
     reports: [".agents/reports/T-208-review.md"]
     open_risks: ["content sign-offs only; implementation gates G0/G6/VR remain open until batches land"]
-    commit: "a97ca2f, 7db3bb7"
+    commit: "a97ca2f, 7db3bb7, a95aeaf"
