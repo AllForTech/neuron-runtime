@@ -12,12 +12,17 @@ export async function createExecutionLog(data: NewExecutionLog) {
 
 export async function updateExecutionLog(
     id: string,
-    data: Partial<NewExecutionLog>
+    data: Partial<NewExecutionLog>,
+    userId?: string
 ) {
     const [updated] = await db
         .update(executionLogs)
         .set(data)
-        .where(eq(executionLogs.id, id))
+        .where(
+            userId === undefined
+                ? eq(executionLogs.id, id)
+                : and(eq(executionLogs.id, id), eq(executionLogs.userId, userId))
+        )
         .returning();
 
     return updated;
@@ -52,5 +57,6 @@ export async function deleteExecutionLogsByExecutionId(
                 eq(executionLogs.executionId, executionId),
                 eq(executionLogs.userId, userId)
             )
-        );
+        )
+        .returning({ id: executionLogs.id });
 }

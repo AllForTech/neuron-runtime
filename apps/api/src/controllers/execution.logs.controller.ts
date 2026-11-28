@@ -62,7 +62,7 @@ export async function updateExecutionLogController(req: any, res: any) {
             error,
             finishedAt: finishedAt ? new Date(finishedAt) : new Date(),
             durationMs,
-        });
+        }, userId);
 
         if (!updated) {
             return res.status(404).json({ message: "Execution log not found" });
@@ -106,7 +106,11 @@ export async function deleteExecutionLogsController(req: any, res: any) {
             return res.status(400).json({ message: "Execution ID is required" });
         }
 
-        await deleteExecutionLogsByExecutionId(userId, executionId);
+        const deleted = await deleteExecutionLogsByExecutionId(userId, executionId);
+
+        if (!deleted || deleted.length === 0) {
+            return res.status(404).json({ message: "Execution log not found" });
+        }
 
         return res.status(200).json({ message: "Execution logs deleted" });
     } catch (err) {
