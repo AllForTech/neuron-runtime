@@ -13,10 +13,23 @@ research recommendations where noted.
 | D-06 | Completed-task checklist | Ledger only | `.agents/ledger.yaml` is the source of truth for completed work. Do not create or maintain a separate root `TODO.md`. |
 | D-07 | ReactFlowProvider topology | Approve single provider | T-123 may remove the duplicate provider and make fitView/setNodes/template insertion target the visible canvas. This is an approved user-visible bug fix. |
 | D-08 | Library button behavior | Approve panel fix | T-123 may make the currently inert Library button open the registered Graph Navigator panel. |
+| D-09 | Deployment posture | Container-first | Complete deployment with a production Dockerfile, local Compose stack, health/readiness endpoints, and a release path. Kubernetes/Helm and registry publish are deferred until a target is approved. Supersedes old plan non-goal "no deployment work". |
+| D-10 | Local authentication | Dev auth adapter | Add a dev-only auth adapter behind an env flag so local-first development works without a cloud account; production Supabase behavior stays unchanged. |
+| D-11 | Public deployment execution | Keep public with controls | Preserve unauthenticated execution for deployments explicitly marked public; add per-deployment/IP quotas, audit logging, payload limits, and visibility rules before security sign-off. |
+| D-12 | Remediation authority | Autonomous bounded batches | After TODO.md is written and reviewed, proceed task-by-task with bounded leases, tests, specialist reviews, and commits; pause only for newly discovered material ambiguities. |
+| D-13 | Theme handling | Add light tokens | Implement a complete designed light theme with semantic OKLCH tokens and a working toggle; do not remove the toggle. |
+| D-14 | Copy/layout/features | Improve and add | Improve wording, microcopy, and layouts; add new features where they close real gaps; do not limit work to defect repair. |
+| D-15 | Render/resource discipline | Strict | Treat rerender, state-subscription, timer/listener cleanup, and resource-consumption issues as first-class acceptance criteria with tests and measurements. |
 
 ## Notes
 
 - D-05 supersedes the compatibility portion of D-01 that mentioned the `useWorkflowEditor`
   context shape. That context is an internal contract, not an external one.
+- D-16 (2026-11-28): the user explicitly requested a root `TODO.md`. This supersedes D-06 for
+  this initiative; `.agents/ledger.yaml` remains the task-state source of truth, while `TODO.md`
+  is the human-readable audit and remediation backlog.
+- D-17 (2026-11-28): the user explicitly authorized database schema/table changes and new
+  features, superseding the old implementation-plan non-goal "No database schema migration".
+  All schema work must still use reviewed, backward-compatible migrations.
 - Architecture ADRs: `.agents/decisions/T-003-architecture.md`,
   `.agents/decisions/T-007-zustand-frontend.md`.
