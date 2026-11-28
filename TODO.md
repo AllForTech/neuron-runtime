@@ -237,6 +237,7 @@ Notes: `pnpm build` regenerates `apps/web/tsconfig.json`; restore it after build
 - [ ] RT-02.3 `[CORRECTION]` Use one clock for duration telemetry; keep wire payload shape unchanged.
 - [ ] RT-02.4 `[CORRECTION]` Map `Logic.Delay` to the delay executor; add registry test.
 - [ ] RT-02.5 `[CORRECTION]` Remove misleading raw console logs from the runtime loop (`runtime.ts:213-215`).
+- [ ] RT-02.6 `[DEFECT]` **Priority:** P0. **Depends:** RT-01.3; bounded by RT-05.1/PF-03.1. **Owner:** bugfixer. **Reviewer:** reviewer. **Sign-off:** architect + performance. Make per-execution traversal state (`executed`, `success`, `failed`, `running`, incoming/outgoing/node maps, context/global variables, `finalResponse`) explicit and owned by one execution instance, not hidden mutable class state (`runtime.ts:21-34`) shared across `Promise.all` fan-out (`:90-91,218-226`); RT-01.3 characterization tests pin behavior before the ownership change. **Validation:** concurrent-fan-out test proves no cross-execution leakage and unchanged wire payloads; `pnpm exec vitest run --project packages`, `pnpm test`, `pnpm check-types`, `pnpm lint`.
 - **Validation:** `pnpm exec vitest run --project packages`, `pnpm test`, `pnpm check-types`, `pnpm lint`.
 
 #### Batch RT-03 — Versioned graph/config/wire contracts
@@ -257,10 +258,11 @@ Notes: `pnpm build` regenerates `apps/web/tsconfig.json`; restore it after build
 
 #### Batch RT-05 — Bounded async execution and compensating actions
 - **Priority:** P1. **Depends:** RT-01, RT-02. **Owner:** coder. **Reviewer:** architect. **Sign-off:** architect + performance.
-- **Evidence:** `[T-207:18] apps/api/src/application/internal-execution.service.ts:33-56` fire-and-forget `void`; `[T-206:13] runtime.ts:82-103,105-194,196-227`; `[T-202:40]` unbounded `Promise.all`, module-level `executionOrderMap`; `[T-206:35]` semaphore waiter queue; `context/NEURON_ENGINE.md:177-182,385-396` requires compensating actions/failure isolation.
+- **Evidence:** `[T-207:18] apps/api/src/application/internal-execution.service.ts:33-56` fire-and-forget `void`; `[T-206:13] runtime.ts:82-103,105-194,196-227`; `[T-202:40]` unbounded `Promise.all`, module-level `executionOrderMap`; `[T-206:35]` semaphore waiter queue; `context/NEURON_ENGINE.md:177-182,385-396` requires compensating actions/failure isolation; `[T-207:14] runtime.ts:112,141-145,166-170,186-190` awaited sink.
 - [ ] RT-05.1 `[DEFECT]` Replace fire-and-forget with an owned queue/pool with deadlines, cancellation, and explicit status transitions.
 - [ ] RT-05.2 `[CORRECTION]` Implement compensating-action/fallback execution paths promised by the runtime contract.
 - [ ] RT-05.3 `[RESOURCE]` Bound fan-out and waiter queues; no unbounded growth under load test (PF-01).
+- [ ] RT-05.4 `[RESOURCE]` **Priority:** P1. **Depends:** RT-01.3, RT-05.1. **Owner:** coder. **Reviewer:** reviewer. **Sign-off:** architect + performance. Decouple/bound the awaited sink at `runtime.ts:112,141-145,166-170,186-190` so slow or failing emitters cannot stall execution flow; use an owned queue/pool with backpressure and no unbounded growth, while preserving frozen wire strings and payload contracts. **Validation:** sink-latency/failure tests prove execution completes independently and event names/payloads remain unchanged; `pnpm exec vitest run --project api`, `pnpm test`, `pnpm check-types`, `pnpm lint`.
 - **Validation:** `pnpm exec vitest run --project api`, `pnpm test`, `pnpm check-types`, `pnpm lint`; architect ruling on durable vs in-process queue (RT-01.2).
 
 #### Batch RT-06 — Node policy surface
@@ -280,7 +282,7 @@ Notes: `pnpm build` regenerates `apps/web/tsconfig.json`; restore it after build
 - **Validation:** `git grep -n "@neuron/db" -- apps/web` → 0, `pnpm check-types`, `pnpm test`, `pnpm lint`.
 
 #### Batch RT-08 — CI boundary gates
-- **Priority:** P1. **Depends:** RT-04, RT-07, FE-01. **Owner:** foundation. **Reviewer:** reviewer. **Sign-off:** architect.
+- **Priority:** P1. **Depends:** RT-04, RT-07, FE-01, FE-02. **Owner:** foundation. **Reviewer:** reviewer. **Sign-off:** architect.
 - **Evidence:** ledger T-124/T-131 gates; `.github/workflows/ci.yml:3-44` currently has no boundary gates.
 - [ ] RT-08.1 `[CORRECTION]` Add CI steps for the boundary greps in §6 (web→DB, runtime→DB, editor context, cross-package relative imports, single ReactFlowProvider).
 - [ ] RT-08.2 `[VERIFY]` Gate fails on a deliberately reintroduced import; no source workaround allowed to pass.
@@ -696,7 +698,7 @@ Notes: `pnpm build` regenerates `apps/web/tsconfig.json`; restore it after build
 | `T-204-foundation-audit.md` | IF-04 (`:14-16,31` container/Compose); IF-01 (`:16,32,40` env/dev auth/secrets); DB-01/IF-05 (`:33` migrate/backup/rollback); IF-02 (`:13,34` CI); IF-05 (`:34-36` release); IF-03/IF-06/SC-05 (`:36` health/logging/CORS); FT-07 (`:37` deferred posture) |
 | `T-205-security-audit.md` | SC-01 (`:13` log IDOR); SC-02 (`:14,30` public execution/D-11); SC-03 (`:15` secret reveal); SC-04 (`:16` telemetry); SC-05 (`:17` CORS); SC-06 (`:18` auth/prefix); SC-07 (`:19,33` logging/process); G0 (`:26` blocked sign-off); VR-02.2 (`:36` residual risks) |
 | `T-206-performance-audit.md` | PF-01 (`:22,26,29` baseline/sign-off); RT-02 (`:12,23` timeout); PF-02 (`:24-25,14` console/events/debug); PF-03/DB-07 (`:15,35` maps/queues/fan-out); DB-03 (`:16` DB plans); PF-04/FE-08 (`:17,36` landing); PF-05/IF-02 (`:19,37` bundle/build); PF-06/SC-05 (`:18` limits); §8 (all measurable acceptance) |
-| `T-207-architecture-review.md` | RT-01 (`:34,44,47` ADRs/open questions); RT-02 (`:14` mutable state/emits/clocks); RT-03 (`:15` any-types); RT-04 (`:16-17` duplicates/global registry/Logic.Delay); RT-05 (`:18` fire-and-forget); RT-06/FT-04 (`:22` policy gap); RT-07 (`:19-20` API/web DTOs); DB-05/DB-06/DB-07 (`:21,40` versioning/vault/order); SC-07/RT-02 (`:23` errors/observability); VR-02 (`:31` withheld sign-off) |
+| `T-207-architecture-review.md` | RT-01 (`:34,44,47` ADRs/open questions); RT-02/RT-02.6 (`:14` mutable state/emits/clocks); RT-03 (`:15` any-types); RT-04 (`:16-17` duplicates/global registry/Logic.Delay); RT-05/RT-05.4 (`:18` fire-and-forget, `:14` awaited sink); RT-06/FT-04 (`:22` policy gap); RT-07 (`:19-20` API/web DTOs); DB-05/DB-06/DB-07 (`:21,40` versioning/vault/order); SC-07/RT-02 (`:23` errors/observability); VR-02 (`:31` withheld sign-off) |
 
 ---
 
