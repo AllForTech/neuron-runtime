@@ -597,6 +597,7 @@ tasks:
     commit: null
 
 
+
   - id: T-124
     objective: "Delete shim/provider/realtime hook/duplicates; add CI boundary gates."
     owner: coder
@@ -1338,6 +1339,8 @@ tasks:
     commit: 924cd7f
 
   - id: T-308
+    status: in_progress
+    lease: { owner: bugfixer, paths: ["apps/api/src/controllers/vault.controllers.ts", "apps/api/tests/vault.user-scoping.test.ts", "apps/api/tests/vault-secret-reveal.test.ts"], task: T-308 }
     objective: "Remove plaintext secret reveals from the HTTP vault controller while preserving ownership scoping and runtime secret resolution."
     scope: ["apps/api/src/controllers/vault.controllers.ts", "apps/api/tests/vault.user-scoping.test.ts", "apps/api/tests/vault-secret-reveal.test.ts"]
     owner: bugfixer
@@ -1356,14 +1359,14 @@ tasks:
       - "pnpm lint exit 0"
       - "security sign-off recorded"
     verification: ["pnpm exec vitest run apps/api/tests/vault.user-scoping.test.ts apps/api/tests/vault-secret-reveal.test.ts packages/shared/src/utils/logger.redaction.test.ts packages/db/src/services/VaultService.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check"]
-    status: not_started
-    lease: null
     evidence: []
     reports: []
     open_risks: []
     commit: null
 
   - id: T-309
+    status: in_progress
+    lease: { owner: foundation, paths: ["apps/api/src/controllers/deploy.workflow.controller.ts", "apps/api/src/controllers/execution.controller.ts", "apps/api/src/controllers/workflow.controllers.ts", "apps/api/src/controllers/workspace.controller.ts", "apps/api/src/index.ts", "apps/api/tests/api-controller-console-redaction.test.ts", "apps/api/tests/logging-process-handlers.test.ts"], task: T-309 }
     objective: "Route API controller and process-handler logging through the redacting logger and make the global error handler typed and structured."
     scope: ["apps/api/src/controllers/deploy.workflow.controller.ts", "apps/api/src/controllers/execution.controller.ts", "apps/api/src/controllers/workflow.controllers.ts", "apps/api/src/controllers/workspace.controller.ts", "apps/api/src/index.ts", "apps/api/tests/api-controller-console-redaction.test.ts", "apps/api/tests/logging-process-handlers.test.ts"]
     owner: foundation
@@ -1382,14 +1385,14 @@ tasks:
       - "pnpm lint exit 0"
       - "security sign-off recorded"
     verification: ["pnpm exec vitest run apps/api/tests/api-controller-console-redaction.test.ts apps/api/tests/logging-process-handlers.test.ts packages/shared/src/utils/logger.redaction.test.ts apps/api/tests/cors-body-limits.test.ts apps/api/tests/execution-rate-limit.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check"]
-    status: not_started
-    lease: null
     evidence: []
     reports: []
     open_risks: []
     commit: null
 
   - id: T-310
+    status: in_progress
+    lease: { owner: bugfixer, paths: ["apps/api/src/services/supabase/supabase.services.ts", "apps/api/src/application/internal-execution.service.ts", "apps/api/src/engine/services/executionLogger.ts", "apps/api/src/engine/node.registry.ts", "apps/api/src/engine/node-registrys/llm.node.ts", "apps/api/tests/api-engine-console-redaction.test.ts"], task: T-310 }
     objective: "Remove raw console logging of secrets, execution payloads, node configs, and errors in API engine/service files."
     scope: ["apps/api/src/services/supabase/supabase.services.ts", "apps/api/src/application/internal-execution.service.ts", "apps/api/src/engine/services/executionLogger.ts", "apps/api/src/engine/node.registry.ts", "apps/api/src/engine/node-registrys/llm.node.ts", "apps/api/tests/api-engine-console-redaction.test.ts"]
     owner: bugfixer
@@ -1406,8 +1409,6 @@ tasks:
       - "pnpm lint exit 0"
       - "security sign-off recorded"
     verification: ["pnpm exec vitest run apps/api/tests/api-engine-console-redaction.test.ts packages/shared/src/utils/logger.redaction.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check"]
-    status: not_started
-    lease: null
     evidence: []
     reports: []
     open_risks: []
