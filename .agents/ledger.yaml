@@ -1312,7 +1312,7 @@ tasks:
 
   - id: T-307
     objective: "Implement D-11/D-19 public-execution controls and D-20 compensating controls without changing the frozen GET route or response shapes."
-    scope: ["apps/api/src/routes/deployment.route.ts", "apps/api/src/application/deployed-execution.service.ts", "apps/api/src/schemas/api-hardening.ts", "apps/api/src/index.ts", "apps/api/tests/public-execution-auth.test.ts", "apps/api/tests/execution-rate-limit.test.ts"]
+    scope: ["apps/api/src/routes/deployment.route.ts", "apps/api/src/application/deployed-execution.service.ts", "apps/api/src/schemas/api-hardening.ts", "apps/api/src/schemas/deployment.ts", "apps/api/src/index.ts", "apps/api/tests/public-execution-auth.test.ts", "apps/api/tests/execution-rate-limit.test.ts"]
     owner: coder
     reviewer: reviewer
     signoff: [security]
