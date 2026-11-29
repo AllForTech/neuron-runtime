@@ -1,6 +1,14 @@
 import {timingSafeEqual} from "node:crypto";
 import type {Response} from "express";
+import {logger} from "@neuron/shared";
 import {decryptSecret} from "@neuron/shared/server";
+import {
+    buildPublicExecutionAuditEvent,
+    createPrivateAuthLockout,
+    getClientIp,
+    type PrivateAuthLockout,
+    type PublicExecutionAuditEvent,
+} from "../schemas/api-hardening.js";
 import {HttpExecutionProjector} from "./projectors/http-execution.projector.js";
 import type {ExecuteWorkflowCommand, WorkflowExecutionResult} from "./execute-workflow.use-case.js";
 
@@ -28,7 +36,16 @@ export interface DeployedExecutionDeps {
         params: {executionId: string; userId: string; status: "success" | "failed"; result?: any},
         workflowId?: string
     ) => Promise<any>;
+    /** Test seams; production uses the module-level defaults below. */
+    auditPublicExecution?: (event: PublicExecutionAuditEvent) => void;
+    privateAuthLockout?: PrivateAuthLockout;
 }
+
+const defaultAuditPublicExecution = (event: PublicExecutionAuditEvent): void => {
+    logger.info("PublicExecution", "Public deployment execution", {...event});
+};
+
+const defaultPrivateAuthLockout = createPrivateAuthLockout();
 
 export class DeployedExecutionService {
     constructor(private readonly deps: DeployedExecutionDeps) {}
@@ -44,10 +61,26 @@ export class DeployedExecutionService {
             });
         }
 
-        if (deployment.private) {
+        // Only an explicit `private: false` is public. Missing/null/legacy
+        // values fail closed onto the key-authenticated path (D-11/D-19).
+        const isPublic = deployment.private === false;
+        const clientIp = getClientIp(req);
+        const lockout = this.deps.privateAuthLockout ?? defaultPrivateAuthLockout;
+        const lockKey = `${deploymentId}:${clientIp}`;
+
+        if (!isPublic) {
+            if (lockout.isLocked(lockKey)) {
+                return res.status(429).json({
+                    success: false,
+                    error: "Too Many Requests",
+                    message: "Too many failed authentication attempts. Please wait a moment."
+                });
+            }
+
             const providedKey = req.headers['x-neuron-key'];
 
             if (!providedKey || typeof providedKey !== 'string') {
+                lockout.recordFailure(lockKey);
                 return res.status(401).json({
                     success: false,
                     error: "Authentication Required",
@@ -63,12 +96,15 @@ export class DeployedExecutionService {
                 );
                 if (!isMatch) throw new Error("Mismatch");
             } catch {
+                lockout.recordFailure(lockKey);
                 return res.status(403).json({
                     success: false,
                     error: "Invalid Identity",
                     message: "The provided secret key is incorrect or tampered with."
                 });
             }
+
+            lockout.clear(lockKey);
         }
 
         const execution = await this.deps.createExecution({
@@ -77,6 +113,17 @@ export class DeployedExecutionService {
         });
 
         if (!execution) throw new Error("Failed to initialize execution record");
+
+        if (isPublic) {
+            (this.deps.auditPublicExecution ?? defaultAuditPublicExecution)(
+                buildPublicExecutionAuditEvent({
+                    deploymentId,
+                    workflowId: deployment.workflowId,
+                    executionId: execution.id,
+                    clientIp,
+                })
+            );
+        }
 
         const command: ExecuteWorkflowCommand = {
             executionId: execution.id,
