@@ -20,6 +20,9 @@ research recommendations where noted.
 | D-13 | Theme handling | Add light tokens | Implement a complete designed light theme with semantic OKLCH tokens and a working toggle; do not remove the toggle. |
 | D-14 | Copy/layout/features | Improve and add | Improve wording, microcopy, and layouts; add new features where they close real gaps; do not limit work to defect repair. |
 | D-15 | Render/resource discipline | Strict | Treat rerender, state-subscription, timer/listener cleanup, and resource-consumption issues as first-class acceptance criteria with tests and measurements. |
+| D-18 | Execution-log PATCH access | Internal-only | Gate `PATCH /logs/:logId` to the `internal_runtime` role and strictly validate payloads; update the T-300 owner-PATCH test accordingly. |
+| D-19 | Public execution defaults | Conservative | Explicitly-public deployments only; 60 requests/min per IP and per deployment; 1MB payload cap; audit every public execution. |
+| D-20 | Side-effecting GET route | Keep unchanged | Preserve the frozen GET execution route and response contract; add throttling, auditing, and validation as compensating controls only. |
 
 ## Notes
 
@@ -31,5 +34,8 @@ research recommendations where noted.
 - D-17 (2026-11-28): the user explicitly authorized database schema/table changes and new
   features, superseding the old implementation-plan non-goal "No database schema migration".
   All schema work must still use reviewed, backward-compatible migrations.
+- D-18..D-20 (2026-11-29): user answered the three P0 clarification questions. D-18 unblocks
+  T-304; D-19 supplies SC-02 quota/visibility defaults; D-20 keeps the GET execution route frozen
+  under D-01 while allowing compensating controls.
 - Architecture ADRs: `.agents/decisions/T-003-architecture.md`,
   `.agents/decisions/T-007-zustand-frontend.md`.

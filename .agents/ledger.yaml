@@ -1256,11 +1256,11 @@ tasks:
       - "owner scoping from T-300 remains intact"
       - "targeted and full validation commands pass"
     verification: ["pnpm exec vitest run apps/api/tests/execution-log-scoping.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check"]
-    status: blocked
-    lease: null
-    evidence: ["Security T-301-SEC residual: updateExecutionLogController has no internal-role gate and no strict payload validation", "impact limited to self-owned logs because T-300 cross-user scoping holds", "attempted resolution: none; T-300 owner PATCH success test intentionally preserved"]
+    status: in_progress
+    lease: { owner: bugfixer, paths: ["apps/api/src/controllers/execution.logs.controller.ts", "apps/api/tests/execution-log-scoping.test.ts"], task: T-304 }
+    evidence: ["D-18 user decision: internal-runtime-only PATCH with strict validation", "Security T-301-SEC residual: updateExecutionLogController had no internal-role gate and no strict payload validation", "blocker resolved; implementation lease granted"]
     reports: []
-    open_risks: ["BLOCKER: user decision required on whether external users may PATCH their own logs; resume condition is that decision plus an explicit bounded implementation lease"]
+    open_risks: ["T-300 owner-PATCH success test must be updated to reflect D-18 without weakening cross-user scoping"]
     commit: null
 
   - id: T-305
@@ -1309,3 +1309,30 @@ tasks:
     reports: []
     open_risks: ["IP-keyed limiter can share one bucket behind a reverse proxy; deployment trust-proxy configuration required", "JSON_BODY_LIMIT is operator-controlled with fail-closed parsing", "no end-to-end live index.ts request test; behavioral tests use extracted seams and synthetic Express app"]
     commit: 4eb264d
+
+  - id: T-307
+    objective: "Implement D-11/D-19 public-execution controls and D-20 compensating controls without changing the frozen GET route or response shapes."
+    scope: ["apps/api/src/routes/deployment.route.ts", "apps/api/src/application/deployed-execution.service.ts", "apps/api/src/schemas/api-hardening.ts", "apps/api/src/index.ts", "apps/api/tests/public-execution-auth.test.ts", "apps/api/tests/execution-rate-limit.test.ts"]
+    owner: coder
+    reviewer: reviewer
+    signoff: [security]
+    dependencies: [T-301, T-306]
+    acceptance:
+      - "unauthenticated execution is allowed only for deployments explicitly marked public"
+      - "per-IP and per-deployment quotas are 60 requests/minute under D-19"
+      - "payload cap is 1MB and every public execution emits a structured audit event without secrets"
+      - "private path retains timing-safe header-only X-Neuron-Key auth; api_key query rejected"
+      - "GET execution route and success response shapes remain unchanged (D-01/D-20)"
+      - "negative tests fail on baseline and pass after fix"
+      - "pnpm exec vitest run apps/api/tests/public-execution-auth.test.ts apps/api/tests/execution-rate-limit.test.ts exit 0"
+      - "pnpm test exit 0"
+      - "pnpm check-types exit 0"
+      - "pnpm lint exit 0"
+      - "security sign-off recorded"
+    verification: ["pnpm exec vitest run apps/api/tests/public-execution-auth.test.ts apps/api/tests/execution-rate-limit.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check", "security reviewer sign-off recorded"]
+    status: in_progress
+    lease: { owner: coder, paths: ["apps/api/src/routes/deployment.route.ts", "apps/api/src/application/deployed-execution.service.ts", "apps/api/src/schemas/api-hardening.ts", "apps/api/src/index.ts", "apps/api/tests/public-execution-auth.test.ts", "apps/api/tests/execution-rate-limit.test.ts"], task: T-307 }
+    evidence: []
+    reports: []
+    open_risks: []
+    commit: null
