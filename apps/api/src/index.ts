@@ -3,18 +3,11 @@ import cors from "cors";
 import rateLimit from 'express-rate-limit';
 import {publicExecutionRateLimit} from "./schemas/execution-rate-limit.js";
 
-import testRoute from "./routes/test/test.route";
 import workflowRoutes from "./routes/workflow.routes.js";
-import authRoutes from "./routes/auth.routes.js";
 import secretRoutes from "./routes/vault.route";
 import deploymentRoutes from "./routes/deployment.route";
 import executionRoute from "./routes/execution.route";
 import workspaceRoute from "./routes/workspace.route";
-
-import * as dotenv from "dotenv";
-import path from "node:path";
-
-dotenv.config({ path: ".env" });
 
 const app = express();
 
@@ -34,10 +27,8 @@ app.use('/api/v1/workflows/:id/graph', saveLimiter);
 const publicExecutionLimiter = rateLimit(publicExecutionRateLimit);
 
 // Mount your routes under paths
-app.use("/test", testRoute);
 app.use("/api/v1/workflows", workflowRoutes);
 app.use('/api/v1/workspaces',workspaceRoute);
-app.use("/api/v1/auth", authRoutes);
 app.use('/api/v1/secrets', secretRoutes);
 app.use('/api/v1/execute/workflow', publicExecutionLimiter);
 app.use('/api/v1/execute/workflow', deploymentRoutes);
