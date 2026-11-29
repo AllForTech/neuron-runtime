@@ -17,6 +17,29 @@ const ATTACKER_ID = "user-from-other-workspace";
 const LOG_ID = "log-1";
 const EXECUTION_ID = "execution-1";
 
+// D-18: the internal runtime acts as the authenticated log owner. Role claims
+// come only from the authenticated user; headers and body are client-controlled.
+const INTERNAL_USER = {
+    id: OWNER_ID,
+    role: "internal_runtime",
+    app_metadata: { role: "internal_runtime" },
+};
+const APP_METADATA_INTERNAL_USER = {
+    id: OWNER_ID,
+    role: "authenticated",
+    app_metadata: { role: "internal_runtime" },
+};
+const EXTERNAL_OWNER = {
+    id: OWNER_ID,
+    role: "authenticated",
+    app_metadata: { role: "authenticated" },
+};
+const INTERNAL_ATTACKER = {
+    id: ATTACKER_ID,
+    role: "internal_runtime",
+    app_metadata: { role: "internal_runtime" },
+};
+
 type OwnedLog = {
     id: string;
     executionId: string;
@@ -127,16 +150,23 @@ function ownerLog(): OwnedLog {
     };
 }
 
-function makeUpdateRequest(userId: string, logId: string) {
+const VALID_UPDATE_BODY = {
+    status: "success",
+    output: { ok: true },
+    error: null,
+    durationMs: 12,
+};
+
+function makeUpdateRequest(
+    user: unknown,
+    logId: string,
+    body: Record<string, unknown> = VALID_UPDATE_BODY,
+) {
     return {
-        user: { id: userId },
+        user,
         params: { logId },
-        body: {
-            status: "success",
-            output: { ok: true },
-            error: null,
-            durationMs: 12,
-        },
+        headers: { "x-neuron-role": "internal_runtime" },
+        body,
     } as unknown as Parameters<typeof updateExecutionLogController>[0];
 }
 
@@ -208,11 +238,11 @@ describe("execution log repository owner scoping", () => {
     });
 });
 
-describe("execution log controller cross-user authorization", () => {
-    it("returns 404 for a cross-user/cross-workspace PATCH and leaves the owner's row unchanged", async () => {
+describe("execution log PATCH internal-runtime gate and strict validation", () => {
+    it("returns 404 for a cross-user/cross-workspace PATCH from an internal caller and leaves the owner's row unchanged", async () => {
         const response = makeResponse();
 
-        await updateExecutionLogController(makeUpdateRequest(ATTACKER_ID, LOG_ID), response);
+        await updateExecutionLogController(makeUpdateRequest(INTERNAL_ATTACKER, LOG_ID), response);
 
         expect(dbMocks.updateExecutionLog).toHaveBeenCalledWith(
             LOG_ID,
@@ -223,10 +253,10 @@ describe("execution log controller cross-user authorization", () => {
         expect(store.logs).toEqual([ownerLog()]);
     });
 
-    it("keeps the owner PATCH success status and response shape", async () => {
+    it("keeps the internal_runtime PATCH success status and response shape", async () => {
         const response = makeResponse();
 
-        await updateExecutionLogController(makeUpdateRequest(OWNER_ID, LOG_ID), response);
+        await updateExecutionLogController(makeUpdateRequest(INTERNAL_USER, LOG_ID), response);
 
         expect(dbMocks.updateExecutionLog).toHaveBeenCalledWith(
             LOG_ID,
@@ -246,6 +276,200 @@ describe("execution log controller cross-user authorization", () => {
         });
     });
 
+    it("accepts the internal role from the authenticated user's app_metadata claim", async () => {
+        const response = makeResponse();
+
+        await updateExecutionLogController(
+            makeUpdateRequest(APP_METADATA_INTERNAL_USER, LOG_ID),
+            response,
+        );
+
+        expect(response.statusCode).toBe(200);
+        expect(dbMocks.updateExecutionLog).toHaveBeenCalledTimes(1);
+    });
+
+    it("rejects an external authenticated PATCH claiming the internal role in headers and body without mutating the row", async () => {
+        const response = makeResponse();
+
+        await updateExecutionLogController(
+            makeUpdateRequest(EXTERNAL_OWNER, LOG_ID, {
+                ...VALID_UPDATE_BODY,
+                role: "internal_runtime",
+                app_metadata: { role: "internal_runtime" },
+            }),
+            response,
+        );
+
+        expect(response.statusCode).toBe(403);
+        expect(dbMocks.updateExecutionLog).not.toHaveBeenCalled();
+        expect(store.logs).toEqual([ownerLog()]);
+    });
+
+    it("rejects an unauthenticated PATCH before touching the repository", async () => {
+        const response = makeResponse();
+
+        await updateExecutionLogController(makeUpdateRequest(undefined, LOG_ID), response);
+
+        expect(response.statusCode).toBe(401);
+        expect(dbMocks.updateExecutionLog).not.toHaveBeenCalled();
+        expect(store.logs).toEqual([ownerLog()]);
+    });
+
+    it("rejects a status outside the execution-log enum before touching the repository", async () => {
+        for (const status of ["bogus", "failed"]) {
+            const response = makeResponse();
+
+            await updateExecutionLogController(
+                makeUpdateRequest(INTERNAL_USER, LOG_ID, { ...VALID_UPDATE_BODY, status }),
+                response,
+            );
+
+            expect(response.statusCode).toBe(400);
+        }
+        expect(dbMocks.updateExecutionLog).not.toHaveBeenCalled();
+        expect(store.logs).toEqual([ownerLog()]);
+    });
+
+    it("rejects an invalid finishedAt timestamp before touching the repository", async () => {
+        const response = makeResponse();
+
+        await updateExecutionLogController(
+            makeUpdateRequest(INTERNAL_USER, LOG_ID, {
+                ...VALID_UPDATE_BODY,
+                finishedAt: "not-a-date",
+            }),
+            response,
+        );
+
+        expect(response.statusCode).toBe(400);
+        expect(dbMocks.updateExecutionLog).not.toHaveBeenCalled();
+        expect(store.logs).toEqual([ownerLog()]);
+    });
+
+    it("rejects a negative, non-integer or overflowing durationMs before touching the repository", async () => {
+        for (const durationMs of [-1, 1.5, "12", 2_147_483_648]) {
+            const response = makeResponse();
+
+            await updateExecutionLogController(
+                makeUpdateRequest(INTERNAL_USER, LOG_ID, { ...VALID_UPDATE_BODY, durationMs }),
+                response,
+            );
+
+            expect(response.statusCode).toBe(400);
+        }
+        expect(dbMocks.updateExecutionLog).not.toHaveBeenCalled();
+        expect(store.logs).toEqual([ownerLog()]);
+    });
+
+    it("rejects non-JSON output and result payloads before touching the repository", async () => {
+        for (const field of ["output", "result"]) {
+            const response = makeResponse();
+            const circular: Record<string, unknown> = {};
+            circular.self = circular;
+
+            await updateExecutionLogController(
+                makeUpdateRequest(INTERNAL_USER, LOG_ID, {
+                    ...VALID_UPDATE_BODY,
+                    [field]: circular,
+                }),
+                response,
+            );
+
+            expect(response.statusCode).toBe(400);
+        }
+        expect(dbMocks.updateExecutionLog).not.toHaveBeenCalled();
+        expect(store.logs).toEqual([ownerLog()]);
+    });
+
+    it("preserves an explicit null output when a result field is also supplied", async () => {
+        const response = makeResponse();
+        const { status, error, durationMs } = VALID_UPDATE_BODY;
+
+        await updateExecutionLogController(
+            makeUpdateRequest(INTERNAL_USER, LOG_ID, {
+                status,
+                error,
+                durationMs,
+                output: null,
+                result: { mustNotReplaceNull: true },
+            }),
+            response,
+        );
+
+        expect(dbMocks.updateExecutionLog).toHaveBeenCalledWith(
+            LOG_ID,
+            expect.objectContaining({ output: null }),
+            OWNER_ID,
+        );
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual({
+            id: LOG_ID,
+            executionId: EXECUTION_ID,
+            userId: OWNER_ID,
+            status: "success",
+            output: null,
+            error: null,
+            finishedAt: expect.any(Date),
+            durationMs: 12,
+        });
+    });
+
+    it("persists a valid result into output when output is omitted", async () => {
+        const response = makeResponse();
+        const { status, error, durationMs } = VALID_UPDATE_BODY;
+        const result = { fromResult: true };
+
+        await updateExecutionLogController(
+            makeUpdateRequest(INTERNAL_USER, LOG_ID, { status, error, durationMs, result }),
+            response,
+        );
+
+        expect(dbMocks.updateExecutionLog).toHaveBeenCalledWith(
+            LOG_ID,
+            expect.objectContaining({ output: result }),
+            OWNER_ID,
+        );
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual({
+            id: LOG_ID,
+            executionId: EXECUTION_ID,
+            userId: OWNER_ID,
+            status: "success",
+            output: result,
+            error: null,
+            finishedAt: expect.any(Date),
+            durationMs: 12,
+        });
+    });
+
+    it("keeps a valid finishedAt and zero durationMs in the unchanged 200 response shape", async () => {
+        const response = makeResponse();
+        const finishedAt = "2026-11-29T12:00:00.000Z";
+
+        await updateExecutionLogController(
+            makeUpdateRequest(INTERNAL_USER, LOG_ID, {
+                ...VALID_UPDATE_BODY,
+                finishedAt,
+                durationMs: 0,
+            }),
+            response,
+        );
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual({
+            id: LOG_ID,
+            executionId: EXECUTION_ID,
+            userId: OWNER_ID,
+            status: "success",
+            output: { ok: true },
+            error: null,
+            finishedAt: new Date(finishedAt),
+            durationMs: 0,
+        });
+    });
+});
+
+describe("execution log DELETE owner scoping", () => {
     it("returns 404 for a cross-user/cross-workspace DELETE and leaves the owner's row unchanged", async () => {
         const response = makeResponse();
 
