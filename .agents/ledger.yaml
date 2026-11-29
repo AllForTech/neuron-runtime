@@ -1256,12 +1256,12 @@ tasks:
       - "owner scoping from T-300 remains intact"
       - "targeted and full validation commands pass"
     verification: ["pnpm exec vitest run apps/api/tests/execution-log-scoping.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check"]
-    status: in_progress
-    lease: { owner: bugfixer, paths: ["apps/api/src/controllers/execution.logs.controller.ts", "apps/api/tests/execution-log-scoping.test.ts"], task: T-304 }
-    evidence: ["D-18 user decision: internal-runtime-only PATCH with strict validation", "Security T-301-SEC residual: updateExecutionLogController had no internal-role gate and no strict payload validation", "blocker resolved; implementation lease granted"]
+    status: done
+    lease: null
+    evidence: ["D-18 user decision: internal-runtime-only PATCH with strict validation", "baseline targeted suite 15 tests / 6 failed; final targeted suite 17/17 passed", "role gate at execution.logs.controller.ts:79 rejects header/body spoof 403 and unauthenticated 401 before repository work", "status enum, finishedAt, JSON output/result, durationMs 0..2147483647 validated before mutation", "T-300 cross-user PATCH/DELETE 404 scoping preserved at controller:81,132", "explicit null preserved and result-to-output alias covered by 200 tests", "pnpm test exit 0 (35 files / 227 tests)", "pnpm check-types exit 0 (21/21)", "pnpm lint exit 0 (0 errors / 217 pre-existing warnings)", "git diff --check exit 0", "reviewer R-304 APPROVE; R-304-F APPROVE", "security S-304 SIGN-OFF WITH RESIDUAL RISK; S-304-F FINAL SIGN-OFF"]
     reports: []
-    open_risks: ["T-300 owner-PATCH success test must be updated to reflect D-18 without weakening cross-user scoping"]
-    commit: null
+    open_risks: ["internal_runtime role assignment and Supabase RLS policy not verifiable in-repo; inherited from T-301 design", "no end-to-end Express+real authenticate test; route mounting inspected and controller tests used"]
+    commit: dd92086
 
   - id: T-305
     objective: "Delete the unmounted mock test route file and dead dotenv-importing db client file after confirming zero importers."
@@ -1330,9 +1330,9 @@ tasks:
       - "pnpm lint exit 0"
       - "security sign-off recorded"
     verification: ["pnpm exec vitest run apps/api/tests/public-execution-auth.test.ts apps/api/tests/execution-rate-limit.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check", "security reviewer sign-off recorded"]
-    status: in_progress
-    lease: { owner: coder, paths: ["apps/api/src/routes/deployment.route.ts", "apps/api/src/application/deployed-execution.service.ts", "apps/api/src/schemas/api-hardening.ts", "apps/api/src/index.ts", "apps/api/tests/public-execution-auth.test.ts", "apps/api/tests/execution-rate-limit.test.ts"], task: T-307 }
-    evidence: []
+    status: done
+    lease: null
+    evidence: ["baseline targeted suite 2 files / 7 tests failed; final targeted suite 2 files / 18 tests passed", "deployment.private === false gate with fail-closed legacy handling at deployed-execution.service.ts:64-66", "per-IP 60/min unchanged from T-306 plus new per-deployment 60/min route limiter at deployment.route.ts:8,12 and api-hardening.ts:80-103", "1mb JSON cap reused from T-306 at index.ts:26-27", "one secret-free structured public_execution audit event per public execution via redacting logger", "private path keeps header-only timing-safe X-Neuron-Key and never reads api_key query", "bounded lockout: 5 failures/60s per deployment+IP, 10k key cap with expiry pruning and FIFO eviction", "GET route path, handler, and success body unchanged (D-01/D-20)", "pnpm exec vitest run apps/api/tests/public-execution-auth.test.ts apps/api/tests/execution-rate-limit.test.ts exit 0 (18/18)", "pnpm test exit 0 (35 files / 227 tests)", "pnpm check-types exit 0 (21/21)", "pnpm lint exit 0 (0 errors / 217 pre-existing warnings)", "git diff --check exit 0", "reviewer R-307 APPROVE; security S-307 SIGN-OFF WITH RESIDUAL RISK"]
     reports: []
-    open_risks: []
-    commit: null
+    open_risks: ["MEDIUM: global per-deployment 60/min bucket allows one client to exhaust a known deployment's quota; this is explicitly D-19-mandated and would require decision amendment to change", "MEDIUM: IP identity depends on operator trust-proxy configuration; set an explicit numeric hop and ensure the proxy overwrites X-Forwarded-For", "LOW: shared NAT IP can lock out legitimate users of a deployment for 60s after 5 bad keys", "LOW: audit is stdout-only, best-effort, has no outcome/status, and requires operator persistence", "LOW: limiter and lockout state are process-local; restarts reset and multiple instances can bypass", "LOW: no live >1MB body or real default logger/lockout wiring end-to-end test; tests use injected seams and source assertions", "api-hardening.ts now mixes CORS, body-limit, rate-limit, audit, IP, and lockout helpers; consider relocating generic helpers during T-003 enforcement"]
+    commit: 924cd7f
