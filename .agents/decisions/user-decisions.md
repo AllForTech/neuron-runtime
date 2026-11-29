@@ -24,6 +24,8 @@ research recommendations where noted.
 | D-19 | Public execution defaults | Conservative | Explicitly-public deployments only; 60 requests/min per IP and per deployment; 1MB payload cap; audit every public execution. |
 | D-20 | Side-effecting GET route | Keep unchanged | Preserve the frozen GET execution route and response contract; add throttling, auditing, and validation as compensating controls only. |
 | D-21 | Inline comments | Change or remove as needed | Agents may change or remove inline comments they encounter during leased work. Out-of-lease comments still require a bounded task and lease. |
+| D-22 | Vault reveal waiver | Narrow D-01 waiver | SC-03 may change only `GET /api/v1/secrets/:id` to stop returning decrypted `value` by default; no in-repo UI consumes it. True reveal with re-auth/audit/no-cache is deferred to FT-03.2. All other HTTP/realtime contracts remain frozen. |
+| D-23 | SC-07 scope | API-wide redaction | SC-07 covers controller console calls, non-controller API/engine console calls, process handlers, and typed error handling in separate disjoint leases; benign diagnostic fields are preserved. |
 
 ## Notes
 
@@ -40,5 +42,9 @@ research recommendations where noted.
   under D-01 while allowing compensating controls.
 - D-21 (2026-11-29): agents may change or remove inline comments encountered in leased files;
   this does not waive exclusive write leases or permit editing out-of-lease files.
+- D-22 (2026-11-29): E-SC03 observed that no UI/SDK/runtime consumer calls the HTTP reveal route;
+  SC-03 removes plaintext-by-default and defers genuine reveal to FT-03.2.
+- D-23 (2026-11-29): E-SC07 observed 52 live raw console calls and evidence drift; remediation is
+  split into controller/process and engine/service leases to keep writes disjoint.
 - Architecture ADRs: `.agents/decisions/T-003-architecture.md`,
   `.agents/decisions/T-007-zustand-frontend.md`.

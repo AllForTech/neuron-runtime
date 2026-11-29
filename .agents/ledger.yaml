@@ -1336,3 +1336,79 @@ tasks:
     reports: []
     open_risks: ["MEDIUM: global per-deployment 60/min bucket allows one client to exhaust a known deployment's quota; this is explicitly D-19-mandated and would require decision amendment to change", "MEDIUM: IP identity depends on operator trust-proxy configuration; set an explicit numeric hop and ensure the proxy overwrites X-Forwarded-For", "LOW: shared NAT IP can lock out legitimate users of a deployment for 60s after 5 bad keys", "LOW: audit is stdout-only, best-effort, has no outcome/status, and requires operator persistence", "LOW: limiter and lockout state are process-local; restarts reset and multiple instances can bypass", "LOW: no live >1MB body or real default logger/lockout wiring end-to-end test; tests use injected seams and source assertions", "api-hardening.ts now mixes CORS, body-limit, rate-limit, audit, IP, and lockout helpers; consider relocating generic helpers during T-003 enforcement"]
     commit: 924cd7f
+
+  - id: T-308
+    objective: "Remove plaintext secret reveals from the HTTP vault controller while preserving ownership scoping and runtime secret resolution."
+    scope: ["apps/api/src/controllers/vault.controllers.ts", "apps/api/tests/vault.user-scoping.test.ts", "apps/api/tests/vault-secret-reveal.test.ts"]
+    owner: bugfixer
+    reviewer: reviewer
+    signoff: [security]
+    dependencies: [T-300, D-22]
+    acceptance:
+      - "GET /api/v1/secrets/:id returns no decrypted value"
+      - "owner scoping and 404 behavior remain intact"
+      - "unused VAULT_SECRET non-null assertion removed"
+      - "no secret plaintext enters logs or error responses"
+      - "runtime VaultService.resolve is unchanged"
+      - "pnpm exec vitest run apps/api/tests/vault.user-scoping.test.ts apps/api/tests/vault-secret-reveal.test.ts packages/shared/src/utils/logger.redaction.test.ts packages/db/src/services/VaultService.test.ts exit 0"
+      - "pnpm test exit 0"
+      - "pnpm check-types exit 0"
+      - "pnpm lint exit 0"
+      - "security sign-off recorded"
+    verification: ["pnpm exec vitest run apps/api/tests/vault.user-scoping.test.ts apps/api/tests/vault-secret-reveal.test.ts packages/shared/src/utils/logger.redaction.test.ts packages/db/src/services/VaultService.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check"]
+    status: not_started
+    lease: null
+    evidence: []
+    reports: []
+    open_risks: []
+    commit: null
+
+  - id: T-309
+    objective: "Route API controller and process-handler logging through the redacting logger and make the global error handler typed and structured."
+    scope: ["apps/api/src/controllers/deploy.workflow.controller.ts", "apps/api/src/controllers/execution.controller.ts", "apps/api/src/controllers/workflow.controllers.ts", "apps/api/src/controllers/workspace.controller.ts", "apps/api/src/index.ts", "apps/api/tests/api-controller-console-redaction.test.ts", "apps/api/tests/logging-process-handlers.test.ts"]
+    owner: foundation
+    reviewer: reviewer
+    signoff: [security]
+    dependencies: [T-308]
+    acceptance:
+      - "no raw console calls remain in the five leased controllers or index.ts except logger internals"
+      - "benign diagnostic fields such as workflowId, nodeCount, and edgeCount are preserved"
+      - "uncaughtException exits non-zero after structured logging"
+      - "unhandledRejection does not log raw promise or reason"
+      - "global error handler is typed, structured, and preserves response shape"
+      - "pnpm exec vitest run apps/api/tests/api-controller-console-redaction.test.ts apps/api/tests/logging-process-handlers.test.ts packages/shared/src/utils/logger.redaction.test.ts apps/api/tests/cors-body-limits.test.ts apps/api/tests/execution-rate-limit.test.ts exit 0"
+      - "pnpm test exit 0"
+      - "pnpm check-types exit 0"
+      - "pnpm lint exit 0"
+      - "security sign-off recorded"
+    verification: ["pnpm exec vitest run apps/api/tests/api-controller-console-redaction.test.ts apps/api/tests/logging-process-handlers.test.ts packages/shared/src/utils/logger.redaction.test.ts apps/api/tests/cors-body-limits.test.ts apps/api/tests/execution-rate-limit.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check"]
+    status: not_started
+    lease: null
+    evidence: []
+    reports: []
+    open_risks: []
+    commit: null
+
+  - id: T-310
+    objective: "Remove raw console logging of secrets, execution payloads, node configs, and errors in API engine/service files."
+    scope: ["apps/api/src/services/supabase/supabase.services.ts", "apps/api/src/application/internal-execution.service.ts", "apps/api/src/engine/services/executionLogger.ts", "apps/api/src/engine/node.registry.ts", "apps/api/src/engine/node-registrys/llm.node.ts", "apps/api/tests/api-engine-console-redaction.test.ts"]
+    owner: bugfixer
+    reviewer: reviewer
+    signoff: [security]
+    dependencies: [T-308]
+    acceptance:
+      - "no raw console calls remain in the leased engine/service files"
+      - "processed node payloads, node configs, execution errors, and auth errors pass through the redacting logger"
+      - "benign diagnostic intent is preserved without secret-bearing values"
+      - "pnpm exec vitest run apps/api/tests/api-engine-console-redaction.test.ts packages/shared/src/utils/logger.redaction.test.ts exit 0"
+      - "pnpm test exit 0"
+      - "pnpm check-types exit 0"
+      - "pnpm lint exit 0"
+      - "security sign-off recorded"
+    verification: ["pnpm exec vitest run apps/api/tests/api-engine-console-redaction.test.ts packages/shared/src/utils/logger.redaction.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check"]
+    status: not_started
+    lease: null
+    evidence: []
+    reports: []
+    open_risks: []
+    commit: null
