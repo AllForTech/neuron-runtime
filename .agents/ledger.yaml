@@ -1342,11 +1342,12 @@ tasks:
     status: in_progress
     lease: { owner: bugfixer, paths: ["apps/api/src/controllers/vault.controllers.ts", "apps/api/tests/vault.user-scoping.test.ts", "apps/api/tests/vault-secret-reveal.test.ts"], task: T-308 }
     objective: "Remove plaintext secret reveals from the HTTP vault controller while preserving ownership scoping and runtime secret resolution."
+    dependency_note: "D-22 recorded the narrow D-01 waiver; governance record, not a task dependency."
     scope: ["apps/api/src/controllers/vault.controllers.ts", "apps/api/tests/vault.user-scoping.test.ts", "apps/api/tests/vault-secret-reveal.test.ts"]
     owner: bugfixer
     reviewer: reviewer
     signoff: [security]
-    dependencies: [T-300, D-22]
+    dependencies: [T-300]
     acceptance:
       - "GET /api/v1/secrets/:id returns no decrypted value"
       - "owner scoping and 404 behavior remain intact"
@@ -1372,7 +1373,8 @@ tasks:
     owner: foundation
     reviewer: reviewer
     signoff: [security]
-    dependencies: [T-308]
+    dependencies: []
+    dependency_note: "Disjoint from T-308/T-310; safe parallel execution."
     acceptance:
       - "no raw console calls remain in the five leased controllers or index.ts except logger internals"
       - "benign diagnostic fields such as workflowId, nodeCount, and edgeCount are preserved"
@@ -1398,7 +1400,8 @@ tasks:
     owner: bugfixer
     reviewer: reviewer
     signoff: [security]
-    dependencies: [T-308]
+    dependencies: []
+    dependency_note: "Disjoint from T-308/T-309; safe parallel execution."
     acceptance:
       - "no raw console calls remain in the leased engine/service files"
       - "processed node payloads, node configs, execution errors, and auth errors pass through the redacting logger"
