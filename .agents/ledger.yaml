@@ -1167,3 +1167,118 @@ tasks:
     reports: []
     open_risks: ["optional unscoped repository update remains only in dead executionLogger.ts (T-130 deletion scheduled)", "DELETE of an execution with zero owned logs now returns 404 instead of 200; accepted security edge-case adjustment"]
     commit: 061a585
+
+  - id: T-301
+    objective: "Restrict client-provided telemetry mutation endpoints to an internal runtime role with strict validation and negative tests."
+    scope: ["apps/api/src/controllers/execution.controller.ts", "apps/api/src/controllers/execution.logs.controller.ts", "apps/api/tests/telemetry-mutation.test.ts"]
+    owner: bugfixer
+    reviewer: reviewer
+    signoff: [security]
+    dependencies: [T-300]
+    acceptance:
+      - "external callers cannot alter execution state or logs via telemetry endpoints"
+      - "internal runtime role can still mutate with strictly validated payloads"
+      - "negative tests fail on baseline and pass after fix"
+      - "pnpm exec vitest run apps/api/tests/telemetry-mutation.test.ts exit 0"
+      - "pnpm test exit 0"
+      - "pnpm check-types exit 0"
+      - "pnpm lint exit 0"
+      - "security sign-off recorded"
+    verification: ["pnpm exec vitest run apps/api/tests/telemetry-mutation.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check", "security reviewer sign-off recorded"]
+    status: done
+    lease: null
+    evidence: ["baseline 13 tests / 10 failed; after fix 13/13 passed", "pnpm test exit 0 (34 files / 194 tests)", "pnpm check-types exit 0 (21/21)", "pnpm lint exit 0 (0 errors / 217 pre-existing warnings)", "git diff --check exit 0", "reviewer APPROVE", "security SIGN-OFF", "external 401/403 and header/body spoof rejection verified; T-300 owner scoping preserved"]
+    reports: []
+    open_risks: ["PATCH /logs/:logId remains owner-scoped but not role-gated; tracked in T-304"]
+    commit: eaa76bc
+
+  - id: T-302
+    objective: "Delete or repair dead/broken auth middleware, unify secret-prefix constants, gate or remove the mock /test route, and remove duplicate dotenv loading."
+    scope: ["apps/api/src/middleware/auth.ts", "apps/api/src/routes/auth.routes.ts", "apps/api/src/index.ts", "packages/shared/src/constants/index.ts", "apps/api/tests/auth-middleware.test.ts"]
+    owner: bugfixer
+    reviewer: reviewer
+    signoff: [security]
+    dependencies: []
+    acceptance:
+      - "no live route uses a broken requireKey middleware; auth middleware is either correct or removed"
+      - "single canonical secret-prefix constant used by all callers"
+      - "/test mock route is removed or production-gated"
+      - "dotenv is loaded once in API runtime"
+      - "new focused auth tests pass and prove no production mock exposure"
+      - "pnpm exec vitest run apps/api/tests/auth-middleware.test.ts exit 0"
+      - "pnpm test exit 0"
+      - "pnpm check-types exit 0"
+      - "pnpm lint exit 0"
+      - "security sign-off recorded"
+    verification: ["pnpm exec vitest run apps/api/tests/auth-middleware.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check", "security reviewer sign-off recorded"]
+    status: done
+    lease: null
+    evidence: ["baseline 4 tests / 4 failed; after fix 4/4 passed", "pnpm test exit 0 (34 files / 194 tests)", "pnpm check-types exit 0 (21/21)", "pnpm lint exit 0 (0 errors / 217 pre-existing warnings)", "git diff --check exit 0", "reviewer APPROVE", "security SIGN-OFF", "dead auth files deleted; /test unmounted; dotenv preload single source"]
+    reports: []
+    open_risks: ["unmounted test.route.ts and dead db/client.ts remain; tracked in T-305"]
+    commit: 53a38bb
+
+  - id: T-303
+    objective: "Validate realtime payloads at WorkflowRealtimeEventSink.emit and add negative wire-contract tests while preserving frozen channel/event strings."
+    scope: ["apps/api/src/adapters/WorkflowRealtimeEventSink.ts", "apps/api/tests/realtime-wire-contract.test.ts"]
+    owner: coder
+    reviewer: reviewer
+    signoff: [security]
+    dependencies: [T-300]
+    acceptance:
+      - "malformed events are dropped before wire send"
+      - "frozen literals workflow_<id>, workflow_action, NODE_EXECUTION_START/SUCCESS/ERROR remain unchanged"
+      - "negative cases prove no wire send for malformed input"
+      - "pnpm exec vitest run apps/api/tests/realtime-wire-contract.test.ts exit 0"
+      - "pnpm test exit 0"
+      - "pnpm check-types exit 0"
+      - "pnpm lint exit 0"
+      - "security sign-off recorded"
+    verification: ["pnpm exec vitest run apps/api/tests/realtime-wire-contract.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check", "security reviewer sign-off recorded"]
+    status: done
+    lease: null
+    evidence: ["focused suite 9/9 passed", "pnpm test exit 0 (34 files / 194 tests)", "pnpm check-types exit 0 (21/21)", "direct backend tsc --noEmit exit 0", "pnpm lint exit 0 (0 errors / 217 pre-existing warnings)", "git diff --check exit 0", "reviewer APPROVE", "security SIGN-OFF", "5 negative cases assert zero channels and zero sends; frozen literals unchanged"]
+    reports: []
+    open_risks: ["output/error payloads remain z.unknown() and unbounded per pre-existing contract; wire schema literals duplicate shared enum as deliberate pinning"]
+    commit: b220588
+
+  - id: T-304
+    objective: "Decide and implement strict validation and role-gating for PATCH /logs/:logId without breaking T-300 owner-scoping semantics."
+    scope: ["apps/api/src/controllers/execution.logs.controller.ts", "apps/api/tests/execution-log-scoping.test.ts"]
+    owner: bugfixer
+    reviewer: reviewer
+    signoff: [security]
+    dependencies: [T-301]
+    acceptance:
+      - "explicit approved decision records whether external authenticated users may PATCH their own execution logs"
+      - "payload fields are strictly validated (status enum, finishedAt, durationMs, result)"
+      - "owner scoping from T-300 remains intact"
+      - "targeted and full validation commands pass"
+    verification: ["pnpm exec vitest run apps/api/tests/execution-log-scoping.test.ts", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check"]
+    status: blocked
+    lease: null
+    evidence: ["Security T-301-SEC residual: updateExecutionLogController has no internal-role gate and no strict payload validation", "impact limited to self-owned logs because T-300 cross-user scoping holds", "attempted resolution: none; T-300 owner PATCH success test intentionally preserved"]
+    reports: []
+    open_risks: ["BLOCKER: user decision required on whether external users may PATCH their own logs; resume condition is that decision plus an explicit bounded implementation lease"]
+    commit: null
+
+  - id: T-305
+    objective: "Delete the unmounted mock test route file and dead dotenv-importing db client file after confirming zero importers."
+    scope: ["apps/api/src/routes/test/test.route.ts", "apps/api/src/db/client.ts"]
+    owner: coder
+    reviewer: reviewer
+    signoff: [security]
+    dependencies: [T-302]
+    acceptance:
+      - "zero importers of either file confirmed"
+      - "both dead files removed"
+      - "pnpm test exit 0"
+      - "pnpm check-types exit 0"
+      - "pnpm lint exit 0"
+    verification: ["git grep for both paths", "pnpm test", "pnpm check-types", "pnpm lint", "git diff --check"]
+    status: not_started
+    lease: null
+    evidence: []
+    reports: []
+    open_risks: []
+    commit: null
