@@ -1416,3 +1416,22 @@ tasks:
     reports: []
     open_risks: []
     commit: null
+
+  - id: T-311
+    status: in_progress
+    lease: { owner: foundation, paths: [".env.example"], task: T-311 }
+    objective: "Remove the stale VAULT_SECRET placeholder left after SC-03 removed the unused assertion."
+    scope: [".env.example"]
+    owner: foundation
+    reviewer: reviewer
+    signoff: [security]
+    dependencies: [T-308]
+    acceptance:
+      - "no VAULT_SECRET placeholder remains in .env.example"
+      - "ENCRYPTION_KEY documentation remains present and accurate"
+      - "git diff --check exit 0"
+    verification: ["git diff --check", "read .env.example"]
+    evidence: []
+    reports: []
+    open_risks: []
+    commit: null
