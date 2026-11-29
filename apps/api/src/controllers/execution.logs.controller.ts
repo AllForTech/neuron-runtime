@@ -5,12 +5,18 @@ import {
     getExecutionLogsByExecutionId,
     deleteExecutionLogsByExecutionId,
 } from "@neuron/db";
+import {
+    isJsonValue,
+    requireInternalRuntimeCaller,
+} from "./execution.controller";
 
 /**
  * Create execution log (usually internal, but exposed if needed)
  */
 export async function createExecutionLogController(req: any, res: any) {
     try {
+        if (!requireInternalRuntimeCaller(req.user, res)) return;
+
         const userId = req.user.id;
 
         const {
@@ -23,8 +29,19 @@ export async function createExecutionLogController(req: any, res: any) {
             order,
         } = req.body;
 
-        if (!executionId || !workflowId || !nodeId || !nodeType || !nodeLabel) {
+        const requiredStrings = [executionId, workflowId, nodeId, nodeType, nodeLabel];
+        if (requiredStrings.some((value) => typeof value !== "string" || value.length === 0)) {
             return res.status(400).json({ message: "Missing required fields" });
+        }
+
+        if (input !== undefined && input !== null && (
+            typeof input !== "object" || Array.isArray(input) || !isJsonValue(input)
+        )) {
+            return res.status(400).json({ message: "Invalid input" });
+        }
+
+        if (order !== undefined && (!Number.isInteger(order) || order < 0)) {
+            return res.status(400).json({ message: "Invalid order" });
         }
 
         const log = await createExecutionLog({
@@ -35,7 +52,7 @@ export async function createExecutionLogController(req: any, res: any) {
             nodeType,
             nodeLabel,
             status: "running",
-            input: input || {},
+            input: input ?? {},
             startedAt: new Date(),
             order: order ?? 0,
         });

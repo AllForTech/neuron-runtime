@@ -13,12 +13,61 @@ import {
 } from "@neuron/db";
 
 export type AuthRequest = Request & {
-    user: { id: string };
+    user: {
+        id: string;
+        role?: string;
+        app_metadata?: { role?: string };
+    };
     params: {
         executionId?: string;
         workflowId?: string;
     }
 };
+
+export const INTERNAL_RUNTIME_ROLE = "internal_runtime";
+
+const EXECUTION_STATUSES = ["pending", "running", "success", "failed"] as const;
+type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
+
+function isExecutionStatus(value: unknown): value is ExecutionStatus {
+    return EXECUTION_STATUSES.some((status) => status === value);
+}
+
+/**
+ * Only claims on the authenticated Supabase user can grant telemetry mutation.
+ * Request headers and body fields are client-controlled and are never consulted.
+ */
+export function hasInternalRuntimeRole(user: unknown): boolean {
+    if (!user || typeof user !== "object") return false;
+    const claims = user as { role?: unknown; app_metadata?: { role?: unknown } };
+    return claims.role === INTERNAL_RUNTIME_ROLE
+        || claims.app_metadata?.role === INTERNAL_RUNTIME_ROLE;
+}
+
+export function requireInternalRuntimeCaller(user: unknown, res: Response): boolean {
+    const id = (user as { id?: unknown } | null | undefined)?.id;
+    if (typeof id !== "string" || id.length === 0) {
+        res.status(401).json({ message: "Authentication required" });
+        return false;
+    }
+    if (!hasInternalRuntimeRole(user)) {
+        res.status(403).json({ message: "Internal runtime role required" });
+        return false;
+    }
+    return true;
+}
+
+export function isJsonValue(value: unknown): boolean {
+    if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+    if (typeof value === "number") return Number.isFinite(value);
+    if (typeof value !== "object") return false;
+    try {
+        JSON.stringify(value);
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 function handleError(res: Response, err: unknown, message: string) {
     return res.status(500).json({
@@ -107,19 +156,37 @@ export async function updateExecutionStatusController(
     res: Response
 ) {
     try {
+        if (!requireInternalRuntimeCaller(req.user, res)) return;
+
         const userId = req.user.id;
         const { executionId } = req.params;
         const { status, finishedAt, result } = req.body;
 
-        if (!executionId || !status) {
-            return res.status(400).json({ message: "Missing required fields" });
+        if (typeof executionId !== "string" || executionId.length === 0 || !isExecutionStatus(status)) {
+            return res.status(400).json({ message: "Missing or invalid required fields" });
+        }
+
+        let parsedFinishedAt: Date | undefined;
+        if (finishedAt !== undefined && finishedAt !== null) {
+            if (typeof finishedAt !== "string" && typeof finishedAt !== "number" && !(finishedAt instanceof Date)) {
+                return res.status(400).json({ message: "Invalid finishedAt" });
+            }
+            const candidate = finishedAt instanceof Date ? finishedAt : new Date(finishedAt);
+            if (Number.isNaN(candidate.getTime())) {
+                return res.status(400).json({ message: "Invalid finishedAt" });
+            }
+            parsedFinishedAt = candidate;
+        }
+
+        if (result !== undefined && !isJsonValue(result)) {
+            return res.status(400).json({ message: "Invalid result" });
         }
 
         const updated = await updateExecutionStatus({
             executionId,
             userId,
             status,
-            finishedAt,
+            finishedAt: parsedFinishedAt,
             result,
         });
 
