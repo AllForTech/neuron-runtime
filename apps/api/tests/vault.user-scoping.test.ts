@@ -178,17 +178,19 @@ describe("vault controller cross-user authorization", () => {
 
         expect(dbMocks.findSecretById).toHaveBeenCalledWith(SECRET_ID, ATTACKER_ID);
         expect(response.statusCode).toBe(404);
-        expect(response.body).not.toEqual({ name: SECRET_NAME, value: SECRET_CONTENT });
+        expect(response.body).toEqual({ error: 'No Secret found' });
+        expect(JSON.stringify(response.body)).not.toContain(SECRET_CONTENT);
         expect(store.secrets).toHaveLength(1);
     });
 
-    it("keeps the owner secret read response shape", async () => {
+    it("keeps the owner secret read scoped without returning plaintext", async () => {
         const response = makeResponse();
 
         await getDecryptedSecret(makeRequest(OWNER_ID, SECRET_ID), response);
 
         expect(response.statusCode).toBe(200);
-        expect(response.body).toEqual({ name: SECRET_NAME, value: SECRET_CONTENT });
+        expect(response.body).toEqual({ name: SECRET_NAME });
+        expect(JSON.stringify(response.body)).not.toContain(SECRET_CONTENT);
     });
 
     it("returns 404 for a cross-user secret delete and leaves the row intact", async () => {

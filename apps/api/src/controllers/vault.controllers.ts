@@ -6,13 +6,12 @@ import {
     findSecretById
 } from "@neuron/db";
 import {AuthRequest} from "./execution.controller";
-import {decryptSecret, encryptSecret, SECRET_PREFIX } from "@neuron/shared/server";
-
-const secret = process.env.VAULT_SECRET!;
+import {encryptSecret, SECRET_PREFIX } from "@neuron/shared/server";
+import {logger} from "@neuron/shared";
 
 export const listSecrets = async (req: AuthRequest, res: Response) => {
     try {
-        console.log("Loading secrets from DB...");
+        logger.info("Vault", "Loading secrets from DB...");
         const userId = req.user.id;
         const results = await getAllVaultSecrets(userId);
         res.json(results);
@@ -29,7 +28,7 @@ export const createSecret = async (req: AuthRequest, res: Response) => {
             return res.status(400).json({ error: 'Name and value are required' });
         }
 
-        console.log("Creating encrypted secret...");
+        logger.info("Vault", "Creating encrypted secret...");
 
         const encryptedKey = value.startsWith(SECRET_PREFIX) ? value : encryptSecret(value);
 
@@ -44,7 +43,7 @@ export const createSecret = async (req: AuthRequest, res: Response) => {
 
         res.status(201).json(newSecret);
     } catch (error) {
-        console.error(error);
+        logger.error("Vault", "Failed to create secret", error);
         res.status(500).json({ error: 'Failed to create secret' });
     }
 };
@@ -53,7 +52,7 @@ export const deleteSecret = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params as any;
         const userId = req.user.id;
-        console.log(`Deleting secret ${id}...`);
+        logger.info("Vault", `Deleting secret ${id}...`);
 
         const deleted = await deleteVaultSecretById(id, userId);
 
@@ -65,6 +64,7 @@ export const deleteSecret = async (req: AuthRequest, res: Response) => {
     }
 };
 
+// D-22: the HTTP reveal route is metadata-only; runtime secret resolution stays in VaultService.resolve.
 export const getDecryptedSecret = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params as any;
@@ -73,11 +73,9 @@ export const getDecryptedSecret = async (req: AuthRequest, res: Response) => {
 
         if (!secret) return res.status(404).json({ error: 'No Secret found' });
 
-        const decryptedSecret = secret.content.startsWith(SECRET_PREFIX) ? secret.content : decryptSecret(secret.content)
-
-        res.json({ name: secret.name, value: decryptedSecret });
+        res.json({ name: secret.name });
     } catch (error) {
-        console.error("Decryption failed:", error);
+        logger.error("Vault", "Decryption failed", error);
         res.status(500).json({ error: 'Decryption failed' });
     }
 };
