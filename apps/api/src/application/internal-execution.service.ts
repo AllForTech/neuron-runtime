@@ -1,3 +1,4 @@
+import {logger} from "@neuron/shared";
 import {HttpExecutionProjector} from "./projectors/http-execution.projector.js";
 import type {ExecuteWorkflowFn} from "./deployed-execution.service.js";
 
@@ -46,7 +47,10 @@ export class InternalExecutionService {
                 }, command.workflowId);
             })
             .catch(async err => {
-                console.error(`Workflow ${command.workflowId} failed`, err);
+                logger.error("InternalExecution", "Workflow execution failed", err, {
+                    workflowId: command.workflowId,
+                    executionId: execution.id,
+                });
                 await this.deps.updateExecutionStatus({
                     executionId: execution.id,
                     status: "failed",

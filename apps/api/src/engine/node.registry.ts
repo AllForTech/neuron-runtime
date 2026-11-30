@@ -5,7 +5,7 @@ import type {
     LLMNode,
     TriggerNode
 } from "@neuron/shared";
-import {validateAgainstSchema} from "@neuron/shared";
+import {logger, validateAgainstSchema} from "@neuron/shared";
 import {decisionNodeExecutor} from "./node-registrys/decision.node";
 import {llmNodeExecutor} from "./node-registrys/llm.node";
 
@@ -145,7 +145,12 @@ export const nodeRegistry: any = {
         }
 
         // 3. STANDARDIZED RETURN FOR ENGINE SINK
-        console.log(processedPayload);
+        logger.debug("NodeRegistry", "Output node payload processed", {
+            nodeId: node.id,
+            formatType: format.type,
+            payloadLength: typeof processedPayload === "string" ? processedPayload.length : 0,
+            includeMetadata: includeMetadata === true,
+        });
         // return {
         //     content: processedPayload,
         //     contentType: getContentType(format.type),
@@ -174,7 +179,11 @@ export const nodeRegistry: any = {
     respondNode: async ({ node, inputs }: { node: any, inputs: any }) => {
         const { statusCode, body, headers } = node.config;
 
-        console.log("Respond Node Config received:", node.config);
+        logger.debug("NodeRegistry", "Respond node config received", {
+            nodeId: node.id,
+            statusCode,
+            headerCount: Object.keys(headers ?? {}).length,
+        });
 
         return {
             __isTerminal: true,

@@ -1,6 +1,6 @@
 import { createExecutionLog, updateExecutionLog } from "@neuron/db";
 import {workflowRuntimeBroadcast} from "@neuron/db";
-import {RuntimeActionType} from "@neuron/shared";
+import {RuntimeActionType, logger} from "@neuron/shared";
 
 const executionOrderMap = new Map<string, number>();
 
@@ -57,7 +57,11 @@ export async function logNodeExecutionStart({
 
         return log!.id;
     }catch (e) {
-        console.log("[Neuron]: ", e);
+        logger.error("ExecutionLogger", "Failed to record node execution start", e, {
+            runId,
+            nodeId,
+            workflowId,
+        });
         throw e;
     }
 }
@@ -98,7 +102,11 @@ export async function logNodeExecutionEnd({
         return await updateExecutionLog(logId, payload);
 
     }catch (e) {
-        console.log("[Neuron]: ", e);
+        logger.error("ExecutionLogger", "Failed to record node execution end", e, {
+            logId,
+            workflowId,
+            nodeId,
+        });
         throw e;
     }
 }

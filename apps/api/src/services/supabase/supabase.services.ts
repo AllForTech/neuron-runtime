@@ -1,4 +1,5 @@
 import {supabase} from "@neuron/auth";
+import {logger} from "@neuron/shared";
 
 export async function getUserFromRequest(req: any): Promise<any> {
     const token = req.headers.authorization?.replace("Bearer ", "");
@@ -25,9 +26,9 @@ export async function getUserFromRequest(req: any): Promise<any> {
         });
     } catch (err: any) {
         if (err.name === 'AbortError') {
-            console.error("[Auth] All retry attempts timed out.");
+            logger.warn("Auth", "All retry attempts timed out");
         } else {
-            console.error("[Auth] Permanent authentication error:", err.message);
+            logger.error("Auth", "Permanent authentication error", err);
         }
         return null;
     }
@@ -53,7 +54,10 @@ async function retryWithBackoff<T>(
             // Calculate delay: baseDelay * 2^attempt + random jitter
             const delay = (baseDelay * Math.pow(2, attempt)) + (Math.random() * 100);
 
-            console.warn(`[Auth] Retry attempt ${attempt + 1} after ${Math.round(delay)}ms...`);
+            logger.warn("Auth", "Retrying authentication request", {
+                attempt: attempt + 1,
+                delayMs: Math.round(delay),
+            });
             await new Promise(resolve => setTimeout(resolve, delay));
         }
     }

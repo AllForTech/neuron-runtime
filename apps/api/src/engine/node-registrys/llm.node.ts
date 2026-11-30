@@ -1,6 +1,6 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import {generateText, Output} from "ai";
-import {LLMNode, LLMNodeConfig} from "@neuron/shared";
+import {logger, LLMNode, LLMNodeConfig} from "@neuron/shared";
 import {z} from "zod";
 
 const defaultModel = "gemini-2.5-flash" as const;
@@ -32,7 +32,10 @@ export const llmNodeExecutor = async ({ node }: { node: LLMNode }) => {
     if (jsonMode && outputSchema) {
         const dynamicZodSchema = parseZodSchema(outputSchema);
 
-        console.log(">>>>>>>>>>> Dynamic Zod Schema:", dynamicZodSchema);
+        const schemaShape = (dynamicZodSchema as z.ZodObject<z.ZodRawShape>).shape;
+        logger.debug("LLMNode", "Dynamic output schema parsed", {
+            schemaFieldCount: Object.keys(schemaShape).length,
+        });
 
         options.output = Output.object({
             schema: dynamicZodSchema
