@@ -1,6 +1,8 @@
 import express from "express";
+import type { ErrorRequestHandler } from "express";
 import cors from "cors";
 import rateLimit from 'express-rate-limit';
+import {logger} from "@neuron/shared";
 import {publicExecutionRateLimit} from "./schemas/execution-rate-limit.js";
 import {
     authenticatedExecutionRateLimit,
@@ -52,34 +54,42 @@ app.use('/api/v1/executions', executionRoute);
 
 app.use(payloadTooLargeErrorHandler);
 
-app.use((err: any, req: any, res: any, next: any) => {
-    console.error(`[Global Error]: ${err.message}`);
+const globalErrorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+    const name = err instanceof Error
+        ? err.name
+        : (err as { name?: string } | null | undefined)?.name ?? typeof err;
+    const message = err instanceof Error
+        ? err.message
+        : (err as { message?: string } | null | undefined)?.message;
+    const status = (err as { status?: number } | null | undefined)?.status || 500;
 
-    // Default to 500 if no status is set
-    const status = err.status || 500;
+    // Log only bounded fields: the raw/sanitized error object may carry stacks or extra properties.
+    logger.error("HttpErrorHandler", "Unhandled request error", undefined, { name, status, message });
 
     res.status(status).json({
         error: "Internal Server Error",
-        message: process.env.NODE_ENV === 'development' ? err.message : "An unexpected error occurred."
+        message: process.env.NODE_ENV === 'development' ? message : "An unexpected error occurred."
     });
-});
+};
+app.use(globalErrorHandler);
 
 // Health check
 app.get("/", (req, res) => res.send("API is running"));
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-    console.log(`Server listening on port ${PORT}`);
+    logger.info("Api", `Server listening on port ${PORT}`);
 });
 
-process.on('unhandledRejection', (reason, promise) => {
-    console.error('Unhandled Rejection at:', promise, 'reason:', reason);
-    // Application continues running instead of crashing
+process.on('unhandledRejection', (reason) => {
+    const reasonType = reason instanceof Error ? reason.name : typeof reason;
+    logger.error("ProcessHandlers", "Unhandled promise rejection", undefined, { reasonType });
 });
 
-process.on('uncaughtException', (err) => {
-    console.error('CRITICAL: Uncaught Exception:', err);
-
-    // orchestrator restart a "clean" instance.
-    // process.exit(1);
+process.on('uncaughtException', (error) => {
+    logger.error("ProcessHandlers", "Uncaught exception; terminating process", error);
+    // stderr may be async when piped; exit only from the trailing write callback so the fatal log flushes.
+    process.stderr.write("", () => {
+        process.exit(1);
+    });
 });

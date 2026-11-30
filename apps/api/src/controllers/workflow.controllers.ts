@@ -1,4 +1,5 @@
 import type {Request, Response} from "express";
+import {logger} from "@neuron/shared";
 import {
     addNodeToWorkflow,
     createWorkflow, deleteWorkflow,
@@ -15,7 +16,7 @@ import {InternalExecutionService} from "../application/index.js";
 // POST /api/workflows
 export const createWorkflowController = async (req: AuthRequest, res: Response) => {
     try {
-        console.log("Creating workflow...");
+        logger.info("WorkflowController", "Creating workflow...");
         const user = req.user;
 
         if (!user) {
@@ -63,7 +64,7 @@ export async function getWorkflowFullStateController(
         });
 
     } catch (error: any) {
-        console.error("Get Workflow Full State Error:", error);
+        logger.error("WorkflowController", "Get Workflow Full State Error", error);
 
         if (error.message === "Workflow not found or unauthorized") {
             return res.status(404).json({
@@ -101,7 +102,7 @@ export const getWorkflowController = async (req: AuthRequest, res: Response) => 
         return res.json({ data: workflows });
 
     } catch (error) {
-        console.error("Controller Error:", error);
+        logger.error("WorkflowController", "Controller Error", error);
 
         // Final Safety Check: Don't try to send a 500 if we already sent a 401/404
         if (!res.headersSent) {
@@ -132,7 +133,7 @@ export async function deleteWorkflowController(req: AuthRequest, res: Response){
 
         return res.json({ success: true, message: "Workflow deleted successfully" });
     } catch (error) {
-        console.error("Controller Error:", error);
+        logger.error("WorkflowController", "Controller Error", error);
 
         // Final Safety Check: Don't try to send a 500 if we already sent a 401/404
         if (!res.headersSent) {
@@ -146,7 +147,7 @@ export async function fetchWorkflowGraphController(
     req: AuthRequest,
     res: Response
 ) {
-    console.log("fetching workflow graph...");
+    logger.debug("WorkflowController", "fetching workflow graph...");
     try {
         const userId = req.user?.id;
 
@@ -175,7 +176,7 @@ export async function fetchWorkflowGraphController(
 
         return res.status(200).json({ graph, globalVariables });
     } catch (error: any) {
-        console.error("Fetch Workflow Graph Error:", error);
+        logger.error("WorkflowController", "Fetch Workflow Graph Error", error);
 
         if (error.message === "Workflow not found or unauthorized") {
             return res.status(404).json({
@@ -195,7 +196,7 @@ export async function saveWorkflowGraphController(
     res: Response
 ) {
     try {
-        console.log("Saving Graph...")
+        logger.info("WorkflowController", "Saving Graph...");
         const userId = req.user?.id;
 
         if (!userId) {
@@ -240,7 +241,7 @@ export async function saveWorkflowGraphController(
             variables,
         });
     } catch (error: any) {
-        console.error("Save Workflow Graph Error:", error);
+        logger.error("WorkflowController", "Save Workflow Graph Error", error);
 
         if (error.message === "Workflow not found or unauthorized") {
             return res.status(404).json({
@@ -305,7 +306,7 @@ export async function addNodeController(
             });
         }
 
-        console.error("Add Node Error:", error);
+        logger.error("WorkflowController", "Add Node Error", error);
 
         return res.status(500).json({
             error: "Internal server error",

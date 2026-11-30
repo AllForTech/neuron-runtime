@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import {logger} from "@neuron/shared";
 
 import {
     createExecution,
@@ -70,6 +71,7 @@ export function isJsonValue(value: unknown): boolean {
 }
 
 function handleError(res: Response, err: unknown, message: string) {
+    logger.error("ExecutionController", message, err);
     return res.status(500).json({
         message,
     });
@@ -113,7 +115,7 @@ export async function getExecutionsByWorkflowController(
     res: Response
 ) {
     try {
-        console.log("fetching executions...");
+        logger.debug("ExecutionController", "fetching executions...");
         const userId = req.user.id;
         const { workflowId } = req.params;
 
@@ -123,7 +125,10 @@ export async function getExecutionsByWorkflowController(
 
         const executions = await getExecutionsByWorkflow(userId, workflowId);
 
-        console.log(executions);
+        logger.debug("ExecutionController", "Fetched workflow executions", {
+            workflowId,
+            count: executions?.length ?? 0,
+        });
         return res.status(200).json(executions);
     } catch (err) {
         return handleError(res, err, "Failed to fetch workflow executions");

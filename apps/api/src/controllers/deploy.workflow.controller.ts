@@ -8,6 +8,7 @@ import {
 import {supabase} from "@neuron/auth";
 import {NewDeployedWorkflow} from "@neuron/db";
 import {encryptSecret} from "@neuron/shared/server";
+import {logger} from "@neuron/shared";
 import {deployPayloadSchema} from "../schemas/deployment";
 import {executeWorkflow} from "@/engine/execution";
 import {DeployedExecutionService} from "../application/index.js";
@@ -15,7 +16,7 @@ import {DeployedExecutionService} from "../application/index.js";
 
 export const deployWorkflowController = async (req: any, res: any) => {
    try {
-       console.log("[Neuron] Deploying Workflow...");
+       logger.info("DeployWorkflowController", "[Neuron] Deploying Workflow...");
        const authHeader = req.headers.authorization;
 
        if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -72,7 +73,7 @@ export const deployWorkflowController = async (req: any, res: any) => {
             isActive: true
         };
 
-        console.log("[Neuron] Deployment validated", {
+        logger.info("DeployWorkflowController", "[Neuron] Deployment validated", {
             workflowId,
             nodeCount: nodes.length,
             edgeCount: edges.length,
@@ -83,7 +84,7 @@ export const deployWorkflowController = async (req: any, res: any) => {
        return res.status(200).json(deployment);
    }catch (e: any) {
 
-       console.log(e);
+       logger.error("DeployWorkflowController", "Deployment request failed", e);
        return res.status(500).json({
            error: "Internal server error",
            message: e.message,
@@ -94,7 +95,7 @@ export const deployWorkflowController = async (req: any, res: any) => {
 
 export const getDeploymentController = async (req: any, res: any) => {
     try {
-        console.log("[Neuron] Deployments...");
+        logger.info("DeployWorkflowController", "[Neuron] Deployments...");
         const { workflowId } = req.params as any;
 
         if (!workflowId) {
@@ -106,7 +107,10 @@ export const getDeploymentController = async (req: any, res: any) => {
         const userId = req.user.id;
         const deployment = await getDeploymentByWorkflowId(workflowId, userId);
 
-        console.log("fetching deployed Workflow with date: ", deployment);
+        logger.debug("DeployWorkflowController", "Fetched deployed workflow", {
+            workflowId,
+            deploymentId: deployment?.id,
+        });
 
         if (!deployment) {
             return res.status(404).json({
@@ -125,7 +129,7 @@ export const getDeploymentController = async (req: any, res: any) => {
         });
     }catch (e: any) {
 
-        console.log(e);
+        logger.error("DeployWorkflowController", "Failed to fetch deployment", e);
         return res.status(500).json({
             error: "Internal server error",
             message: e.message,
@@ -135,7 +139,7 @@ export const getDeploymentController = async (req: any, res: any) => {
 
 export const getAllDeploymentController = async (req: any, res: any) => {
     try {
-        console.log("[Neuron] Deployments...");
+        logger.info("DeployWorkflowController", "[Neuron] Deployments...");
         const { workflowId } = req.params as any;
 
         if (!workflowId) {
@@ -147,13 +151,16 @@ export const getAllDeploymentController = async (req: any, res: any) => {
         const userId = req.user.id;
         const deployment = await getALLDeploymentByWorkflowId(workflowId, userId);
 
-        console.log("fetching  all deployed Workflows with date: ", deployment);
+        logger.debug("DeployWorkflowController", "Fetched all deployed workflows", {
+            workflowId,
+            count: deployment?.length ?? 0,
+        });
 
         return res.status(200).json(deployment ?? []);
 
     }catch (e: any) {
 
-        console.log(e);
+        logger.error("DeployWorkflowController", "Failed to fetch deployments", e);
         return res.status(500).json({
             error: "Internal server error",
             message: e.message,
@@ -183,7 +190,7 @@ export const deleteDeploymentController = async (req: any, res: any) => {
             data: deleted
         });
     } catch (error) {
-        console.error("[Neuron Delete Error]:", error);
+        logger.error("DeployWorkflowController", "[Neuron Delete Error]", error);
         return res.status(500).json({
             success: false,
             message: "Internal Kernel Error while dismantling deployment."
@@ -207,7 +214,7 @@ export const executeDeployedWorkflowController = async (req: any, res: any) => {
 
         return await service.execute(req, res, deploymentId);
     } catch (error) {
-        console.error("[Neuron Kernel Error]:", error);
+        logger.error("DeployWorkflowController", "[Neuron Kernel Error]", error);
         return res.status(500).json({
             success: false,
             error: "Internal Orchestration Failure",

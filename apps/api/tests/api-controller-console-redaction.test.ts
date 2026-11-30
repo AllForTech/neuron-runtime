@@ -1,0 +1,230 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const CONTROLLER_FILES = [
+    "../src/controllers/deploy.workflow.controller.ts",
+    "../src/controllers/execution.controller.ts",
+    "../src/controllers/workflow.controllers.ts",
+    "../src/controllers/workspace.controller.ts",
+] as const;
+const INDEX_FILE = "../src/index.ts";
+const ALL_FILES = [...CONTROLLER_FILES, INDEX_FILE];
+
+function read(relative: string): string {
+    return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
+}
+
+function escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+describe("API controller logging redaction (SC-07.1)", () => {
+    it("has zero raw console calls in the leased sources", () => {
+        for (const file of ALL_FILES) {
+            expect(read(file), file).not.toMatch(
+                /console\s*\.\s*(?:log|error|warn|info|debug|dir)\s*\(/,
+            );
+        }
+    });
+
+    it("imports the shared redacting logger in every leased controller", () => {
+        for (const file of CONTROLLER_FILES) {
+            expect(read(file), file).toMatch(
+                /import\s*\{\s*logger\s*\}\s*from\s*["']@neuron\/shared["']/,
+            );
+        }
+    });
+
+    it("preserves benign deployment diagnostics as structured context", () => {
+        const source = read(CONTROLLER_FILES[0]);
+        expect(source).toMatch(/logger\.info\(/);
+        expect(source).toContain("Deployment validated");
+        expect(source).toMatch(/workflowId/);
+        expect(source).toMatch(/nodeCount:\s*nodes\.length/);
+        expect(source).toMatch(/edgeCount:\s*edges\.length/);
+    });
+
+    it("replaces whole-object dumps with bounded structured fields", () => {
+        const deploy = read(CONTROLLER_FILES[0]);
+        expect(deploy).not.toMatch(/logger\.\w+\([^)]*,\s*deployment\s*\)/);
+        expect(deploy).toMatch(/deploymentId:\s*deployment\?\.id/);
+        expect(deploy).toMatch(/count:\s*deployment\?\.length/);
+
+        const executions = read(CONTROLLER_FILES[1]);
+        expect(executions).not.toMatch(/logger\.\w+\([^)]*,\s*executions\s*\)/);
+        expect(executions).toMatch(/count:\s*executions\?\.length/);
+    });
+
+    it("keeps progress diagnostics inside logger calls instead of dropping them", () => {
+        const expected: Array<[string, string[]]> = [
+            [CONTROLLER_FILES[0], ["Deploying Workflow", "Deployment validated", "[Neuron] Deployments..."]],
+            [CONTROLLER_FILES[1], ["fetching executions..."]],
+            [CONTROLLER_FILES[2], ["Creating workflow...", "fetching workflow graph...", "Saving Graph..."]],
+            [CONTROLLER_FILES[3], ["Creating new workspace...", "Loading Workspaces...", "Assigning Workspace..."]],
+        ];
+
+        for (const [file, snippets] of expected) {
+            const source = read(file);
+            for (const snippet of snippets) {
+                expect(source, `${file}: ${snippet}`).toContain(snippet);
+                expect(source, `${file}: ${snippet} must reach the logger`).toMatch(
+                    new RegExp(`logger\\.\\w+\\([^;]*${escapeRegExp(snippet)}`),
+                );
+            }
+        }
+    });
+
+    it("routes every caught error through logger.error with the error object", () => {
+        for (const file of CONTROLLER_FILES) {
+            const source = read(file);
+            expect(source, file).toMatch(/logger\.error\(/);
+            expect(source, file).not.toMatch(/console\.error\(/);
+        }
+    });
+
+    it("preserves the frozen error and success response literals", () => {
+        const deploy = read(CONTROLLER_FILES[0]);
+        for (const literal of [
+            'error: "Missing or invalid authorization token"',
+            'error: "Unauthorized"',
+            'error: "Workflow ID is required"',
+            'error: "Invalid deployment payload"',
+            'error: "Internal server error"',
+            'message: "No active deployment found for this workflow."',
+            'message: "Orchestration terminated successfully."',
+            'error: "Internal Orchestration Failure"',
+        ]) {
+            expect(deploy).toContain(literal);
+        }
+
+        const execution = read(CONTROLLER_FILES[1]);
+        for (const literal of [
+            '{ message: "Authentication required" }',
+            '{ message: "Internal runtime role required" }',
+            '{ message: "Execution not found" }',
+        ]) {
+            expect(execution).toContain(literal);
+        }
+
+        const workflow = read(CONTROLLER_FILES[2]);
+        for (const literal of [
+            '{ message: "Internal Server Error" }',
+            'error: "Internal server error"',
+            'message: "Graph saved successfully"',
+        ]) {
+            expect(workflow).toContain(literal);
+        }
+
+        const workspace = read(CONTROLLER_FILES[3]);
+        for (const literal of [
+            'res.status(401).json({ error: "Unauthorized" })',
+            'res.status(400).json({ error: "Name is required" })',
+            'res.status(500).json({ error: "Internal server error" })',
+        ]) {
+            expect(workspace).toContain(literal);
+        }
+    });
+});
+
+const mocks = vi.hoisted(() => ({
+    info: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn(),
+    error: vi.fn(),
+    createWorkspace: vi.fn(),
+    getWorkspacesByUser: vi.fn(),
+    getWorkflowsByUser: vi.fn(),
+    moveWorkflowToWorkspace: vi.fn(),
+    updateWorkspace: vi.fn(),
+    deleteWorkspace: vi.fn(),
+    createExecution: vi.fn(),
+    getExecutionsByUser: vi.fn(),
+    getExecutionsByWorkflow: vi.fn(),
+    getExecutionById: vi.fn(),
+    updateExecutionStatus: vi.fn(),
+    deleteExecution: vi.fn(),
+    deleteExecutionsByWorkflow: vi.fn(),
+    getExecutionMetrics: vi.fn(),
+    getRecentExecutions: vi.fn(),
+}));
+
+vi.mock("@neuron/shared", () => ({
+    logger: {
+        info: mocks.info,
+        warn: mocks.warn,
+        debug: mocks.debug,
+        error: mocks.error,
+    },
+}));
+
+vi.mock("@neuron/db", () => ({
+    createWorkspace: mocks.createWorkspace,
+    getWorkspacesByUser: mocks.getWorkspacesByUser,
+    getWorkflowsByUser: mocks.getWorkflowsByUser,
+    moveWorkflowToWorkspace: mocks.moveWorkflowToWorkspace,
+    updateWorkspace: mocks.updateWorkspace,
+    deleteWorkspace: mocks.deleteWorkspace,
+    createExecution: mocks.createExecution,
+    getExecutionsByUser: mocks.getExecutionsByUser,
+    getExecutionsByWorkflow: mocks.getExecutionsByWorkflow,
+    getExecutionById: mocks.getExecutionById,
+    updateExecutionStatus: mocks.updateExecutionStatus,
+    deleteExecution: mocks.deleteExecution,
+    deleteExecutionsByWorkflow: mocks.deleteExecutionsByWorkflow,
+    getExecutionMetrics: mocks.getExecutionMetrics,
+    getRecentExecutions: mocks.getRecentExecutions,
+}));
+
+import { createWorkspaceController } from "../src/controllers/workspace.controller";
+
+function makeResponse() {
+    return {
+        statusCode: 200,
+        body: undefined as unknown,
+        status(code: number) {
+            this.statusCode = code;
+            return this;
+        },
+        json(payload: unknown) {
+            this.body = payload;
+            return this;
+        },
+    };
+}
+
+describe("workspace controller runtime logging", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it("emits progress through the shared logger and keeps the 201 body", async () => {
+        const workspace = { id: "workspace-1" };
+        mocks.createWorkspace.mockResolvedValueOnce(workspace);
+        const response = makeResponse();
+
+        await createWorkspaceController(
+            { user: { id: "user-1" }, body: { name: "test" } } as any,
+            response as any,
+        );
+
+        expect(response.statusCode).toBe(201);
+        expect(response.body).toEqual(workspace);
+        expect(mocks.info).toHaveBeenCalledWith("WorkspaceController", "Creating new workspace...");
+    });
+
+    it("routes caught failures through logger.error and keeps the 500 body", async () => {
+        const failure = new Error("write failed with nrn_live_abcdef123456");
+        mocks.createWorkspace.mockRejectedValueOnce(failure);
+        const response = makeResponse();
+
+        await createWorkspaceController(
+            { user: { id: "user-1" }, body: { name: "test" } } as any,
+            response as any,
+        );
+
+        expect(response.statusCode).toBe(500);
+        expect(response.body).toEqual({ error: "Internal server error" });
+        expect(mocks.error).toHaveBeenCalledWith("WorkspaceController", "Create Workspace Error", failure);
+    });
+});
