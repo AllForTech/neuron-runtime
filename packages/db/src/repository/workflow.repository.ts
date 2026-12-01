@@ -209,6 +209,8 @@ export async function saveWorkflowGraph({
     });
 }
 
+import type {GraphNodeV1} from "@neuron/shared/client";
+
 interface AddNodeInput {
     workflowId: string;
     userId: string;
@@ -216,7 +218,7 @@ interface AddNodeInput {
         id: string;
         type: string;
         position: { x: number; y: number };
-        config: any;
+        config: GraphNodeV1["config"];
     };
 }
 

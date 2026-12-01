@@ -18,4 +18,19 @@ export interface NormalizedExecutionPolicy {
 
     continueOnError: boolean;
     fallbackNodeId?: string;
+
+    // Planned policy fields (per RT-01.2 decision) — now implemented
+    cacheEnabled: boolean;
+    cacheTtlMs: number;
+    cacheKey?: string;
+
+    rateLimitEnabled: boolean;
+    rateLimitMaxPerSecond: number;
+
+    concurrencyLimit: number;
+
+    asyncDetach: boolean;
+
+    loggingEnabled: boolean;
+    loggingLevel?: "minimal" | "verbose";
 }

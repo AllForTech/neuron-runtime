@@ -1435,3 +1435,20 @@ tasks:
     reports: []
     open_risks: ["VAULT_SECRET references remain in turbo.json, apps/web/lib/utils.ts, web-vault-key.test.ts, TODO.md, and governance files; require separately bounded triage"]
     commit: c50eb97
+
+  - id: T-312
+    objective: "Create ADRs for versioned deployment persistence and bounded async execution (RT-01.1 batch)."
+    owner: architect
+    reviewer: architect
+    signoff: []
+    dependencies: []
+    acceptance:
+      - "ADR T-312-ADR-versioned-deployment-persistence created with versioned deployment strategy"
+      - "ADR T-312-ADR-bounded-async-execution created with execution pool strategy"
+    verification: ["read ADRs at .agents/decisions/T-312-ADR-*.md"]
+    status: done
+    lease: null
+    evidence: ["ADR T-312-ADR-versioned-deployment-persistence created", "ADR T-312-ADR-bounded-async-execution created"]
+    reports: []
+    open_risks: []
+    commit: null

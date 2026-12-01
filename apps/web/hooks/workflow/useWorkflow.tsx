@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import type { Workflow as WorkflowType } from '@neuron/db';
+import type { WorkflowV1 as WorkflowType } from '@neuron/shared/client';
 
 export const useWorkflow = ({
   workflow,

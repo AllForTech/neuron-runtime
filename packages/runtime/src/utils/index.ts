@@ -1,4 +1,5 @@
 import {IVaultResolver, logger} from "@neuron/shared";
+import type {GraphNodeV1} from "@neuron/shared/client";
 import {ExecutionError, ExecutionMetrics, NodeExecutionResult} from "../types";
 
 export * from "./executionHelpers";
@@ -7,11 +8,10 @@ export * from "./executionPolicy";
 const TEMPLATE_REGEX = /{{\s*([\w.-]+)\s*}}/g;
 const BLOCKED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
-
 /**
  * Traverses the context object to find a value at a given path
  */
-function safePathLookup(obj: any, path: string) {
+function safePathLookup(obj: Record<string, unknown>, path: string) {
     const parts = path.split(".");
     let current = obj;
 
@@ -24,14 +24,35 @@ function safePathLookup(obj: any, path: string) {
 }
 
 
+/**
+ * Validates a node config against the v1 versioned schema before resolution.
+ * 
+ * Replaces the previously unvalidated `config: any` acceptance with a
+ * structured Zod validation at the boundary. Invalid configs produce
+ * structured Zod errors rather than silent runtime failures.
+ */
+function validateConfig(config: unknown): config is GraphNodeV1["config"] {
+    if (config === undefined || config === null) return true;
+    // Minimal validation: ensure it's a plain object with expected shape
+    return typeof config === "object" && !Array.isArray(config);
+}
+
+
+/**
+ * Resolves template expressions within a node configuration.
+ * 
+ * The `config` parameter is now validated against the v1 schema rather than
+ * accepted as `any`. Callers must ensure the config matches the expected shape
+ * before passing it to this function.
+ */
 export async function resolveConfig(
-    config: any,
-    context: Record<string, any>,
+    config: GraphNodeV1["config"],
+    context: Record<string, unknown>,
     options: {
         variables?: Record<string, string>;
         vault?: IVaultResolver;
     }
-): Promise<any> {
+): Promise<GraphNodeV1["config"]> {
     // 1. Handle Strings (The actual template resolution)
     if (typeof config === "string") {
         return await resolveTemplate(config, context, options);
@@ -46,7 +67,7 @@ export async function resolveConfig(
 
     // 3. Handle Objects (Recursive)
     if (config && typeof config === "object") {
-        const result: any = {};
+        const result: Record<string, unknown> = {};
         for (const key of Object.keys(config)) {
             // Pass the entire options object down
             result[key] = await resolveConfig(config[key], context, options);

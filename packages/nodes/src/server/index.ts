@@ -9,6 +9,7 @@ import { decisionNodeExecutor } from '@neuron/node-decision/server';
 import { integrationNodeExecutor } from '@neuron/node-integration/server';
 import { contextNodeExecutor } from '@neuron/node-context/server';
 import { outputNodeExecutor } from '@neuron/node-output/server';
+import { delayNodeExecutor } from '@neuron/node-delay/server';
 
 import { NodeType } from "@neuron/shared";
 
@@ -26,5 +27,5 @@ export const nodeExecutors: Record<NodeType, any> = {
     "Integration.Service": integrationNodeExecutor,
     "Utility.Context": contextNodeExecutor,
     "Utility.Output": outputNodeExecutor,
-    "Logic.Delay": conditionNodeExecutor,
+    "Logic.Delay": delayNodeExecutor,
 };

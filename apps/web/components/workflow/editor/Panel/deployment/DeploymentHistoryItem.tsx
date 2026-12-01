@@ -10,7 +10,7 @@ import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from '@/components/ui/badge';
 import { cn, getBackendEndpoint } from '@/lib/utils';
-import {DeployedWorkflow} from "@neuron/db";
+import {DeployedWorkflowV1} from "@neuron/shared/client";
 
 /**
  * Renders a single deployment record in the History tab.

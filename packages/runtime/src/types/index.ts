@@ -1,13 +1,18 @@
 import type {IVaultResolver, WorkflowEventSink, WorkflowVariableSource} from "@neuron/shared";
+import type {GraphNodeV1, GraphEdgeV1} from "@neuron/shared/client";
 
 /**
  * The only node fields the engine consumes. Both persistence rows and domain
  * graph nodes satisfy this shape, so no adapter type leaks into the domain.
+ * 
+ * The `config` field is typed against the v1 versioned schema rather than `any`,
+ * ensuring type safety at boundaries while preserving backward compatibility
+ * for serialized payloads.
  */
 export interface RuntimeGraphNode {
     id: string;
     type: string;
-    config: any;
+    config: GraphNodeV1["config"];
 }
 
 /** The only edge fields the traversal consumes. */
@@ -17,7 +22,7 @@ export interface RuntimeGraphEdge {
     target: string;
     sourceHandle?: string | null;
     targetHandle?: string | null;
-    config?: any;
+    config?: GraphEdgeV1["config"];
 }
 
 export interface IRuntime {

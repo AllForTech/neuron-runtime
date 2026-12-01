@@ -14,10 +14,10 @@ import {
     DropdownMenuSubContent,
     DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import {Workflow} from "@neuron/db";
+import type { WorkflowV1 } from "@neuron/shared/client";
 
 interface WorkflowActionsDropdownProps {
-    workflow: Workflow;
+    workflow: WorkflowV1;
     onDelete: () => void;
     isDeleting?: boolean;
     triggerClassName?: string;

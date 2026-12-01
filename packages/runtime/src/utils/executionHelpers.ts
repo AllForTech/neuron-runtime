@@ -4,14 +4,16 @@ export function delay(ms: number) {
 
 export async function runWithTimeout<T>(
     fn: () => Promise<T>,
-    timeoutMs = 1
+    timeoutMs?: number
 ): Promise<T> {
     if (!timeoutMs) return fn();
 
     return Promise.race([
         fn(),
-        new Promise<T>((_, reject) =>
-            setTimeout(() => reject(new Error("Execution timeout")), timeoutMs)
-        )
+        new Promise<T>((_, reject) => {
+            const timer = setTimeout(() => reject(new Error("Execution timeout")), timeoutMs!);
+            // Cleanup: reject immediately if the main promise resolves first
+            fn().then(() => clearTimeout(timer));
+        })
     ]);
 }

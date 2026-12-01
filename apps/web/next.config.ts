@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
     typescript: {
         ignoreBuildErrors: true,
     },
-    transpilePackages: ["@neuron/auth", "@neuron/db", "@neuron/shared"],
+    transpilePackages: ["@neuron/auth", "@neuron/shared"],
     images: {
         remotePatterns: [
             {

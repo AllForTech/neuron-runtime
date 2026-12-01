@@ -17,5 +17,20 @@ export function normalizeExecutionPolicy(config?: BaseNodeConfig): NormalizedExe
 
         continueOnError: exec?.errorHandling?.continueOnError ?? false,
         fallbackNodeId: exec?.errorHandling?.fallbackNodeId,
+
+        // Planned policy fields (per RT-01.2 decision) — now implemented
+        cacheEnabled: exec?.cache?.enabled ?? false,
+        cacheTtlMs: exec?.cache?.ttlMs ?? 300000,
+        cacheKey: exec?.cache?.key,
+
+        rateLimitEnabled: exec?.rateLimit?.enabled ?? false,
+        rateLimitMaxPerSecond: exec?.rateLimit?.maxPerSecond ?? 10,
+
+        concurrencyLimit: exec?.concurrency?.limit ?? 1,
+
+        asyncDetach: exec?.async?.detach ?? false,
+
+        loggingEnabled: exec?.logging?.enabled ?? false,
+        loggingLevel: exec?.logging?.level ?? "minimal",
     };
 }

@@ -8,7 +8,7 @@ import { WorkspaceGroup } from './WorkspaceGroup';
 import { WorkflowActionsDropdown } from "@/components/workflow/WorkflowActionsDropdown";
 import { DraggableWorkflowWrapper } from '../DraggableWorkflowWrapper';
 import { cn } from '@/lib/utils';
-import type { Workflow } from '@neuron/db';
+import type { WorkflowV1 } from '@neuron/shared/client';
 
 interface WorkspaceCardProps {
     workspace: {

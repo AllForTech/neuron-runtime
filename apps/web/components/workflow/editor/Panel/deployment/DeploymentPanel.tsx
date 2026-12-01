@@ -32,7 +32,7 @@ import { Accordion } from "@/components/ui/accordion";
 // Your Custom Imports
 import { useWorkflowEditor } from '@/hooks/workflow/useWorkflowEditor';
 import { AppButton } from "@/components/CustomButton";
-import { DeployedWorkflow } from "@neuron/db";
+import { DeployedWorkflowV1 } from "@neuron/shared/client";
 import { DeploymentHistoryItem } from "@/components/workflow/editor/Panel/deployment/DeploymentHistoryItem";
 import { generateSecureKey } from "@neuron/shared";
 import { cn } from "@/lib/utils";

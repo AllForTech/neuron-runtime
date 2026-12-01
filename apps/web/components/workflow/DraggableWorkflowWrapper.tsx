@@ -3,11 +3,11 @@
 import React from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { cn } from '@/lib/utils';
-import { Workflow as WorkflowType } from "@neuron/db";
+import type { WorkflowV1 } from "@neuron/shared/client";
 
 interface DraggableWorkflowWrapperProps {
     id: string;
-    workflow: WorkflowType;
+    workflow: WorkflowV1;
     children: React.ReactNode;
 }
 

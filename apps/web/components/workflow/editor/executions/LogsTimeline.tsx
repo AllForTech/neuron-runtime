@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/accordion';
 import { ExecutionDataInspector } from './ExecutionDataInspector';
 import { memo, useMemo } from 'react';
-import { ExecutionLog } from '@neuron/db';
+import { ExecutionLogV1 } from '@neuron/shared/client';
 import { nanoid } from 'nanoid';
 
 const nodeIconMap: Record<string, LucideIcon> = {

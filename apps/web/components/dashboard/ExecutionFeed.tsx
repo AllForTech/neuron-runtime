@@ -1,7 +1,7 @@
 "use client";
 
 import ExecutionCard from '@/components/workflow/editor/executions/ExecutionCard';
-import { Execution, ExecutionLog } from '@neuron/db';
+import type { Execution, ExecutionLog } from '@neuron/shared/client';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 

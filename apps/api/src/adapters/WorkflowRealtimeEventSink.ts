@@ -1,24 +1,28 @@
 import {workflowBroadcast} from "@neuron/db";
 import {logger} from "@neuron/shared";
-import type {DomainExecutionEvent, WorkflowEventSink} from "@neuron/shared";
+import type {DomainExecutionEvent, WorkflowEventSink, WorkflowEditorActionType} from "@neuron/shared";
 import {z} from "zod";
 import {RealtimeExecutionProjector} from "../application/projectors/realtime-execution.projector.js";
+
+import {NODE_EXECUTION_START, NODE_EXECUTION_SUCCESS, NODE_EXECUTION_ERROR} from "@neuron/shared";
 
 const nodeIdSchema = z.string().min(1);
 
 /**
  * Boundary schema for events accepted from the runtime. Unknown event types,
  * missing node ids and extra fields are rejected before any transport call.
+ * Wire contract literals are imported from @neuron/shared to ensure a single
+ * source of truth and preserve the frozen string values per T-111.
  */
 const domainEventSchema = z.discriminatedUnion("type", [
-    z.strictObject({type: z.literal("node.started"), nodeId: nodeIdSchema}),
+    z.strictObject({type: z.literal(NODE_EXECUTION_START), nodeId: nodeIdSchema}),
     z.strictObject({
-        type: z.literal("node.succeeded"),
+        type: z.literal(NODE_EXECUTION_SUCCESS),
         nodeId: nodeIdSchema,
         output: z.unknown().optional()
     }),
     z.strictObject({
-        type: z.literal("node.failed"),
+        type: z.literal(NODE_EXECUTION_ERROR),
         nodeId: nodeIdSchema,
         error: z.unknown().optional()
     })
@@ -26,14 +30,14 @@ const domainEventSchema = z.discriminatedUnion("type", [
 
 /** The projected frame must still match the frozen wire contract before send. */
 const wirePayloadSchema = z.discriminatedUnion("type", [
-    z.strictObject({type: z.literal("NODE_EXECUTION_START"), nodeId: nodeIdSchema}),
+    z.strictObject({type: z.literal(NODE_EXECUTION_START), nodeId: nodeIdSchema}),
     z.strictObject({
-        type: z.literal("NODE_EXECUTION_SUCCESS"),
+        type: z.literal(NODE_EXECUTION_SUCCESS),
         nodeId: nodeIdSchema,
         output: z.unknown().optional()
     }),
     z.strictObject({
-        type: z.literal("NODE_EXECUTION_ERROR"),
+        type: z.literal(NODE_EXECUTION_ERROR),
         nodeId: nodeIdSchema,
         error: z.unknown().optional()
     })

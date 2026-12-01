@@ -17,7 +17,7 @@ import type {
  *
  * The row shapes below are structural mirrors of the API/Dexie rows currently
  * used by the editor provider. They are declared here so no web store or
- * adapter needs to import `@neuron/db` row types.
+ * adapter needs to import `@neuron/shared/client` types.
  */
 
 export interface GraphNodeRow {

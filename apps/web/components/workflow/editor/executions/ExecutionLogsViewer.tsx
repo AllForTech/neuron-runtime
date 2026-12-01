@@ -7,7 +7,7 @@ import { useWorkflowEditor } from '@/hooks/workflow/useWorkflowEditor';
 import { LogTimeline } from '@/components/workflow/editor/executions/LogsTimeline';
 import { ExecutionLoadingSkeleton } from '@/components/workflow/editor/executions/ExecutionLoadingSkeleton';
 import { cn } from '@/lib/utils';
-import type { ExecutionLog as DbExecutionLog } from '@neuron/db';
+import type { ExecutionLogV1 } from '@neuron/shared/client';
 import { format } from 'date-fns';
 
 function ExecutionLogs({

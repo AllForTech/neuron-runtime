@@ -5,7 +5,7 @@ import { useWorkflowEditor } from '@/hooks/workflow/useWorkflowEditor';
 import { ExecutionLogsViewer } from './ExecutionLogsViewer';
 import { Activity, History } from 'lucide-react';
 import ExecutionCard from '@/components/workflow/editor/executions/ExecutionCard';
-import type { Execution as DbExecution } from '@neuron/db';
+import type { ExecutionV1 } from '@neuron/shared/client';
 
 export default function ExecutionHistoryPanel() {
   const {

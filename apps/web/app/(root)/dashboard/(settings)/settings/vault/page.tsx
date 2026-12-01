@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Copy, Eye, EyeOff, Key, Trash2, Plus, Search } from 'lucide-react';
 import { useVault } from '@/hooks/useVault';
-import { Vault as Secret } from '@neuron/db';
+import type { Vault as Secret } from '@neuron/shared/client';
 
 function maskSecret() {
   return '••••••••••••••••';

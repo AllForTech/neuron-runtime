@@ -99,7 +99,7 @@ describe("Runtime with injected ports", () => {
         });
     });
 
-    it("preserves the two failure events emitted for a failed node", async () => {
+    it("emits node.failed exactly once per failure", async () => {
         fakes.executors["Trigger.Manual"] = async () => {
             throw new Error("boom");
         };
@@ -118,8 +118,7 @@ describe("Runtime with injected ports", () => {
 
         expect(seen).toEqual([
             {type: "node.started", nodeId: "n1"},
-            {type: "node.failed", nodeId: "n1", error: "boom"},
-            {type: "node.failed", nodeId: "n1", error: null}
+            {type: "node.failed", nodeId: "n1", error: "boom"}
         ]);
         expect(result.nodesContext.n1).toBeNull();
         expect(result.response).toBeNull();

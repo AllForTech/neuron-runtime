@@ -15,7 +15,7 @@ import {
     useDroppable // Added for the unassigned area
 } from '@dnd-kit/core';
 import { WorkspaceCard } from "@/components/workflow/workspace/WorkspaceCard";
-import { Workflow as WorkflowType } from "@neuron/db";
+import { WorkflowV1 as WorkflowType } from "@neuron/shared/client";
 
 interface WorkspaceContainerProps {
     workflows: WorkflowType[];

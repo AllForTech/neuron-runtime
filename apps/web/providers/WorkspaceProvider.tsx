@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { useWorkflows } from "@/hooks/workflow/useWorkflows";
 import { WorkflowActionType } from "@/constants";
-import { Workflow as WorkflowType } from "@neuron/db";
+import { WorkflowV1 as WorkflowType } from "@neuron/shared/client";
 import { workspaces as workspaceClient } from "@neuron/client";
 
 interface Workspace {
