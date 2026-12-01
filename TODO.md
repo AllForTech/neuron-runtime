@@ -150,74 +150,74 @@ Notes: `pnpm build` regenerates `apps/web/tsconfig.json`; restore it after build
 #### Batch SC-01 — Execution-log IDOR on mutation
 - **Priority:** P0. **Depends:** none (characterization tests first). **Owner:** bugfixer. **Reviewer:** reviewer. **Sign-off:** security.
 - **Evidence:** `[T-205:13] apps/api/src/controllers/execution.logs.controller.ts:53-75`, `packages/db/src/repository/execution.logs.repository.ts:13-24` — user ID extracted but not used in update.
-- [ ] SC-01.1 `[DEFECT]` Scope log update **and delete** paths to the authenticated owner/workspace; no cross-user mutation.
-- [ ] SC-01.2 Negative tests fail on baseline (cross-user PATCH/DELETE return 404 with no row change); owner success shapes unchanged.
+- [x] SC-01.1 `[DEFECT]` Scope log update **and delete** paths to the authenticated owner/workspace; no cross-user mutation.
+- [x] SC-01.2 Negative tests fail on baseline (cross-user PATCH/DELETE return 404 with no row change); owner success shapes unchanged.
 - **Validation:** new `apps/api/tests/execution-log-scoping.test.ts` (new), `pnpm exec vitest run apps/api/tests/execution-log-scoping.test.ts`, `pnpm test`, `pnpm check-types`, `pnpm lint`.
 - **Done when:** security sign-off recorded; frozen log response shapes unchanged (D-01).
 
 #### Batch SC-02 — Public execution controls (D-11) and private lockout
 - **Priority:** P0. **Depends:** SC-01 (same API surface). **Owner:** coder. **Reviewer:** reviewer. **Sign-off:** security.
 - **Evidence:** `[T-205:14] apps/api/src/routes/deployment.route.ts:6`, `apps/api/src/application/deployed-execution.service.ts:36-73`; existing controls at `[T-205:12] apps/api/src/index.ts:34-43` and `apps/api/src/schemas/webhook-data.ts:12-67`.
-- [ ] SC-02.1 `[DEFECT]` Keep public execution only for explicitly public deployments; add per-deployment and per-IP quotas, audit logging, payload limits, and visibility rules before sign-off (D-11).
-- [ ] SC-02.2 `[CORRECTION]` Add private-path lockout/throttle; retain timing-safe key comparison and header-only key auth (`X-Neuron-Key`; `api_key` query rejected per ledger T-106).
-- [ ] SC-02.3 `[VERIFY]` Record quota values and visibility rules as an approved decision; per-process limiter remains an accepted single-instance residual (ledger T-106/T-107).
-- [ ] SC-02.4 `[DECISION]` Resolve side-effecting GET execution intent (`T-207:47`) without changing frozen routes unless the user rules otherwise.
+- [x] SC-02.1 `[DEFECT]` Keep public execution only for explicitly public deployments; add per-deployment and per-IP quotas, audit logging, payload limits, and visibility rules before sign-off (D-11).
+- [x] SC-02.2 `[CORRECTION]` Add private-path lockout/throttle; retain timing-safe key comparison and header-only key auth (`X-Neuron-Key`; `api_key` query rejected per ledger T-106).
+- [x] SC-02.3 `[VERIFY]` Record quota values and visibility rules as an approved decision; per-process limiter remains an accepted single-instance residual (ledger T-106/T-107).
+- [x] SC-02.4 `[DECISION]` Resolve side-effecting GET execution intent (`T-207:47`) without changing frozen routes unless the user rules otherwise.
 - **Validation:** `pnpm exec vitest run apps/api/tests/public-execution-auth.test.ts apps/api/tests/execution-rate-limit.test.ts apps/api/tests/deployment-payload-validation.test.ts`, `pnpm test`, `pnpm check-types`, `pnpm lint`.
 - **Done when:** security re-review approves D-11 controls; no frozen response-shape or retry-schedule change.
 
 #### Batch SC-03 — Plaintext secret reveal minimization
 - **Priority:** P0. **Depends:** SC-01. **Owner:** bugfixer. **Reviewer:** reviewer. **Sign-off:** security.
 - **Evidence:** `[T-205:15] apps/api/src/controllers/vault.controllers.ts:68-83`; unused assertion at `[T-205:39] vault.controllers.ts:11`.
-- [ ] SC-03.1 `[DEFECT]` Stop returning decrypted secrets by default; if the UI requires reveal, add re-auth, audit event, and no-cache headers.
-- [ ] SC-03.2 `[CORRECTION]` Remove or justify the `VAULT_SECRET` non-null assertion (`vault.controllers.ts:11`, ledger T-105 residual).
-- [ ] SC-03.3 `[RESOURCE]` Ensure secret payloads never enter logs; retain redacting-logger contract and tests (ledger T-105a).
+- [x] SC-03.1 `[DEFECT]` Stop returning decrypted secrets by default; if the UI requires reveal, add re-auth, audit event, and no-cache headers.
+- [x] SC-03.2 `[CORRECTION]` Remove or justify the `VAULT_SECRET` non-null assertion (`vault.controllers.ts:11`, ledger T-105 residual).
+- [x] SC-03.3 `[RESOURCE]` Ensure secret payloads never enter logs; retain redacting-logger contract and tests (ledger T-105a).
 - **Validation:** focused vault suites plus `pnpm test`, `pnpm check-types`, `pnpm lint`.
 - **Done when:** security confirms no plaintext secret response without compensating controls.
 
 #### Batch SC-04 — Telemetry mutation endpoints
 - **Priority:** P0. **Depends:** SC-01. **Owner:** bugfixer. **Reviewer:** reviewer. **Sign-off:** security.
 - **Evidence:** `[T-205:16] apps/api/src/controllers/execution.controller.ts:105-133`, `execution.logs.controller.ts:11-48`.
-- [ ] SC-04.1 `[DEFECT]` Restrict client-provided telemetry mutation to an internal runtime role; validate payloads strictly; reject unauthenticated writes.
-- [ ] SC-04.2 `[VERIFY]` Negative tests prove external callers cannot alter execution state or logs.
+- [x] SC-04.1 `[DEFECT]` Restrict client-provided telemetry mutation to an internal runtime role; validate payloads strictly; reject unauthenticated writes.
+- [x] SC-04.2 `[VERIFY]` Negative tests prove external callers cannot alter execution state or logs.
 - **Validation:** focused API suites, `pnpm test`, `pnpm check-types`, `pnpm lint`.
 
 #### Batch SC-05 — CORS, body limits, authenticated execution limits
 - **Priority:** P0. **Depends:** SC-01. **Owner:** foundation (API glue). **Reviewer:** reviewer. **Sign-off:** security.
 - **Evidence:** `[T-205:17] apps/api/src/index.ts:22-24`; `[T-206:18] apps/api/src/index.ts:24`, `execution.route.ts:24`; `[T-204:36] env-driven allowlist`.
-- [ ] SC-05.1 `[DEFECT]` Replace `origin: "*"` with an env-driven CORS allowlist; document allowed origins in `.env.example` (IF-01).
-- [ ] SC-05.2 `[RESOURCE]` Add an explicit JSON body-size limit to `express.json()`; reject oversized payloads with a structured error.
-- [ ] SC-05.3 `[RESOURCE]` Rate-limit authenticated execution; retain public limiter semantics (D-11).
+- [x] SC-05.1 `[DEFECT]` Replace `origin: "*"` with an env-driven CORS allowlist; document allowed origins in `.env.example` (IF-01).
+- [x] SC-05.2 `[RESOURCE]` Add an explicit JSON body-size limit to `express.json()`; reject oversized payloads with a structured error.
+- [x] SC-05.3 `[RESOURCE]` Rate-limit authenticated execution; retain public limiter semantics (D-11).
 - **Validation:** focused API suites, `pnpm test`, `pnpm check-types`, `pnpm lint`.
 - **Done when:** security sign-off; no change to success response shapes (D-01).
 
 #### Batch SC-06 — Dead auth middleware, prefix collision, mock route
 - **Priority:** P0. **Depends:** none. **Owner:** bugfixer. **Reviewer:** reviewer. **Sign-off:** security.
 - **Evidence:** `[T-205:18] apps/api/src/middleware/auth.ts:5-27`, `packages/shared/src/constants/index.ts:56`; `[T-207:19] routes/auth.routes.ts:1-5`, `index.ts:37-44`; `[T-207:50] /test` route.
-- [ ] SC-06.1 `[DEFECT]` Delete or repair the unused/broken `requireKey` middleware (Express header access is wrong at `auth.ts:5-27`).
-- [ ] SC-06.2 `[CORRECTION]` Unify the secret-prefix constant collision (`packages/shared/src/constants/index.ts:56`).
-- [ ] SC-06.3 `[VERIFY]` Gate or remove the mounted `/test` mock route; confirm no production exposure.
-- [ ] SC-06.4 `[VERIFY]` Confirm no duplicate dotenv load remains (`apps/api/src/index.ts:17` plus dev script `-r dotenv/config` at `apps/api/package.json:10`).
+- [x] SC-06.1 `[DEFECT]` Delete or repair the unused/broken `requireKey` middleware (Express header access is wrong at `auth.ts:5-27`).
+- [x] SC-06.2 `[CORRECTION]` Unify the secret-prefix constant collision (`packages/shared/src/constants/index.ts:56`).
+- [x] SC-06.3 `[VERIFY]` Gate or remove the mounted `/test` mock route; confirm no production exposure.
+- [x] SC-06.4 `[VERIFY]` Confirm no duplicate dotenv load remains (`apps/api/src/index.ts:17` plus dev script `-r dotenv/config` at `apps/api/package.json:10`).
 - **Validation:** focused API auth suites, `pnpm test`, `pnpm check-types`, `pnpm lint`.
 
 #### Batch SC-07 — Logging and process handlers
 - **Priority:** P0. **Depends:** none. **Owner:** foundation. **Reviewer:** reviewer. **Sign-off:** security.
 - **Evidence:** `[T-205:19] deploy.workflow.controller.ts:18,75,86,97,109,128,138,150,156,186,210`, `execution.controller.ts:67,77`, `vault.controllers.ts:15,32,56,80`; `[T-205:19] apps/api/src/index.ts:68-76` continues after `uncaughtException`; `[T-204:17] packages/shared/src/utils/logger.ts:66-99`.
-- [ ] SC-07.1 `[DEFECT]` Route all raw `console.*` in API controllers through the redacting logger; keep benign diagnostic fields (ledger T-105a).
-- [ ] SC-07.2 `[DEFECT]` Fail fast on `uncaughtException` (exit non-zero for orchestrator restart) and avoid logging raw rejection reasons/promises.
-- [ ] SC-07.3 `[CORRECTION]` Make the global error handler typed and structured (`apps/api/src/index.ts:48-57`).
+- [x] SC-07.1 `[DEFECT]` Route all raw `console.*` in API controllers through the redacting logger; keep benign diagnostic fields (ledger T-105a).
+- [x] SC-07.2 `[DEFECT]` Fail fast on `uncaughtException` (exit non-zero for orchestrator restart) and avoid logging raw rejection reasons/promises.
+- [x] SC-07.3 `[CORRECTION]` Make the global error handler typed and structured (`apps/api/src/index.ts:48-57`).
 - **Validation:** redaction suites, `pnpm test`, `pnpm check-types`, `pnpm lint`.
 
 #### Batch SC-08 — Realtime payload validation boundary
 - **Priority:** P0. **Depends:** SC-01. **Owner:** coder. **Reviewer:** reviewer. **Sign-off:** security.
 - **Evidence:** `[T-200:39]` arbitrary strings forwarded without schema; `[T-201:25] apps/web/stores/workflow/adapters/workflowRealtime.ts:13-16,50-67`; boundary confirmed at `[T-145] WorkflowRealtimeEventSink.emit`; `[T-202:41]` untyped global handler/swallowed events.
-- [ ] SC-08.1 `[DEFECT]` Validate payloads at `WorkflowRealtimeEventSink.emit`; drop malformed events without emitting.
-- [ ] SC-08.2 `[CORRECTION]` Preserve literal channel/event strings (`workflow_<id>`, `workflow_action`, `NODE_EXECUTION_START/SUCCESS/ERROR`) per ledger T-111.
-- [ ] SC-08.3 `[VERIFY]` Negative cases added to `apps/api/tests/realtime-wire-contract.test.ts` prove no wire send for malformed input.
+- [x] SC-08.1 `[DEFECT]` Validate payloads at `WorkflowRealtimeEventSink.emit`; drop malformed events without emitting.
+- [x] SC-08.2 `[CORRECTION]` Preserve literal channel/event strings (`workflow_<id>`, `workflow_action`, `NODE_EXECUTION_START/SUCCESS/ERROR`) per ledger T-111.
+- [x] SC-08.3 `[VERIFY]` Negative cases added to `apps/api/tests/realtime-wire-contract.test.ts` prove no wire send for malformed input.
 - **Validation:** `pnpm exec vitest run apps/api/tests/realtime-wire-contract.test.ts`, `pnpm test`, `pnpm check-types`, `pnpm lint`.
 
 #### Gate G0 — Security re-review
 - **Priority:** P0. **Depends:** SC-01..SC-08. **Owner:** security. **Reviewer:** reviewer. **Sign-off:** security.
-- [ ] G0.1 Explicit written sign-off that T-205 HIGH/MEDIUM findings are resolved or explicitly accepted with D-11 controls; no other batch may be accepted before this gate.
+- [x] G0.1 Explicit written sign-off that T-205 HIGH/MEDIUM findings are resolved or explicitly accepted with D-11 controls; no other batch may be accepted before this gate.
 
 ### PHASE 1 — Runtime and architecture (P0/P1; T-207)
 
